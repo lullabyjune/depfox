@@ -1,0 +1,20 @@
+# Dependencies and package manager caches
+node_modules/
+.pnpm-store/
+
+# Build and test output
+dist/
+coverage/
+*.tsbuildinfo
+.eslintcache
+*.log
+
+# Local environment
+.env
+.env.*
+!.env.example
+
+# Editor and OS files
+.idea/
+.DS_Store
+Thumbs.db

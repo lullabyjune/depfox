@@ -1,0 +1,105 @@
+{
+  "platform": "win32",
+  "node": "v22.22.3",
+  "amountOnly": {
+    "money.ts": {
+      "files": [
+        "Audit.ts",
+        "Order.ts",
+        "Types.ts",
+        "Unused.ts"
+      ],
+      "risk": "MEDIUM"
+    }
+  },
+  "dateOnly": {
+    "money.ts": {
+      "files": [
+        "Audit.ts",
+        "Order.ts",
+        "Types.ts",
+        "Unused.ts"
+      ],
+      "risk": "MEDIUM"
+    }
+  },
+  "graph": {
+    "cached": false,
+    "report": {
+      "lib/index.ts": {
+        "files": [
+          "Explicit.ts"
+        ],
+        "risk": "LOW"
+      },
+      "packages/ui/src/index.ts": {
+        "files": [],
+        "risk": "LOW"
+      },
+      "source.ts": {
+        "files": [
+          "Lazy.ts",
+          "Legacy.js"
+        ],
+        "risk": "LOW"
+      },
+      "ui/controls/Button.tsx": {
+        "files": [
+          "ui/controls/index.ts"
+        ],
+        "risk": "LOW"
+      }
+    },
+    "importedBy": {
+      "money.ts": [
+        "Audit.ts",
+        "Order.ts",
+        "Types.ts",
+        "Unused.ts"
+      ],
+      "lib/index.ts": [
+        "Explicit.ts"
+      ],
+      "ui/index.ts": [
+        "Internal.tsx"
+      ],
+      "source.ts": [
+        "Lazy.ts",
+        "Legacy.js"
+      ],
+      "Internal.tsx": [
+        "Page.tsx"
+      ],
+      "Page.tsx": [
+        "Routes.tsx"
+      ],
+      "ui/controls/index.ts": [
+        "ui/index.ts"
+      ],
+      "ui/controls/Button.tsx": [
+        "ui/controls/index.ts"
+      ]
+    }
+  },
+  "warm": {
+    "cached": true,
+    "source": {
+      "files": [
+        "Lazy.ts",
+        "Legacy.js"
+      ],
+      "risk": "LOW"
+    }
+  },
+  "rebuilt": {
+    "cached": false,
+    "source": {
+      "files": [
+        "Late.ts",
+        "Lazy.ts",
+        "Legacy.js"
+      ],
+      "risk": "MEDIUM"
+    }
+  }
+}
