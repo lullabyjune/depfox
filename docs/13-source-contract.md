@@ -154,6 +154,8 @@ old → @corp/report#reportFormat → @corp/money#legacyFormat
 
 ### 建议的核心关系形状
 
+后续的 [M1 接口草案](20-core-contract.md)区分原始使用点和解析后的视图。下文的 `Reference.source` 是选定上下文后的来源，持久化的导入引用通过 `via` 关联绑定。
+
 下列 TypeScript 只表达局部设计。Reference 表示给定解析上下文后已确定来源的查询结果。同一 ReferenceId 在不同目标下可以有不同的 source。未解析使用点另保留原始请求和诊断。见[多目标绑定实验](15-snapshot-internals.md)。
 
 ```ts

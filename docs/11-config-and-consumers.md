@@ -79,6 +79,47 @@ export default defineConfig({
 
 ## 3. 共享分析产物与多种消费者
 
+### 三类扩展共用注册机制
+
+Plugin、Provider、Consumer 各自定义 TypeScript 接口和调用方式。Core 内部复用注册、查找、冲突诊断和资源释放的代码。每次任务只创建需要的注册表，分别管理各类扩展的实例。
+
+| 角色 | 谁触发 | 可用的接口 | 示例 |
+| --- | --- | --- | --- |
+| Plugin | 构图引擎按阶段和挂载顺序通知订阅者 | 当前阶段的只读视图和受控写入 API | React 路由插件提取页面与挂载事实 |
+| Provider | 调用方根据指定的输入来源选择 | 输入参数、该来源所需的访问能力，返回约定格式的数据和诊断 | Git 读取版本差异，返回新旧侧变更及来源版本 |
+| Consumer | CLI 或 SDK 按查询名调用 | 只读快照、查询参数与可选的外部输入 | Impact 消费变更，Refs 查询直接引用，业务报表汇总已有事实 |
+
+建议先用一个内部的 `Registry<T>` 实现。注册时保存实例标识、声明来源和加载函数。作用域和配置覆盖由各自的调用方先行处理。同一注册表内的重复标识报出双方来源，不同角色可同名。Plugin 可以用不同实例标识多次挂载，依照[构图生命周期](10-lifecycle-and-language.md)执行。Provider 和 Consumer 只加载本次选中的实现，无需订阅构图事件。任务结束或初始化失败时，释放本次已创建的实例。
+
+**配置由使用方提供。** 构图命令可以读取项目的 `depfox.config.ts`。内置的 Git、Impact 和 Refs 由 DepFox 提供，用户无需手工注册。离线查询需要自定义 Consumer 时，由查询方显式提供。快照中记录的扩展名称和版本只用于说明数据来源，不能触发模块加载。
+
+### Core 的读接口与 Consumer 的查询职责
+
+Core 的读接口只按快照中的键和索引返回记录。Consumer 决定哪些记录算命中、沿哪些关系继续查，以及如何解释结果。多个 Consumer 需要同一算法时，在消费侧共享该函数。
+
+| 场景 | Core 读接口提供 | Consumer 实现 |
+| --- | --- | --- |
+| 引用 | `getSymbol(id)`、`getReferences(id)` 按索引取声明和引用记录，保留使用方式、绑定条件与位置 | Refs 的 `findReferences` 按目标、出口与使用方式筛选，区分 JSX 渲染、属性传值和类型引用 |
+| 依赖与影响 | `getOutgoingEdges(id)`、`getIncomingEdges(id)` 返回相邻边、规则和证据 | `findDependencies` 选择遍历方向与深度。Impact 处理成员路径、目标条件、循环、汇合与代表链路 |
+| 页面 | 按标识和关联键读取 Fact | `findPages` 将命中的符号关联到页面与挂载，按查询范围汇总 |
+
+**复用示例。** 同一组件中有 `<Button />` 和 `<Slot component={Button} />`。下线扫描要看到两处，统计直接渲染只取第一处。两种查询读取同一份快照。Refs 可以把筛选逻辑导出为标准函数，业务 Consumer 直接调用。以下为接口示意。
+
+```ts
+import type { GraphReader, SymbolId } from 'depfox'
+import { findReferences } from 'depfox/consumers/refs'
+
+export function findDirectRenders(graph: GraphReader, id: SymbolId) {
+  return findReferences(graph, id, { usage: 'jsx' })
+}
+```
+
+标准函数显式接收只读图与参数，保留命中证据和诊断。业务可组合这些函数，也可继承提供了扩展点的 Consumer。复用算法无需启动 CLI、重复注册 Consumer 或解析展示文本。上例的子路径属于同一个 npm 包。
+
+依赖方向从 Consumer 指向 Core 的读接口。Core 不导入具体 Consumer，也不通过注册表按名称调用它们。SDK 可以把 `project.impact(...)` 委托给 Impact Consumer。构图阶段的名称解析与转发环处理仍由引擎和语言适配器完成，快照中的规则由构图方记录，查询时由 Consumer 解释。
+
+### 同一份快照的不同用法
+
 ```text
 选定范围 + 有效配置 → Language Adapter + 构图插件 → Link → 只读项目快照
                                                         ├─ refs / 定义与引用
@@ -88,6 +129,16 @@ Git、行号、业务假设 → 变更选择器 → 定位变更起点 ───
 ```
 
 快照在逻辑上包含范围与版本、文件、符号、使用证据、传播规则、业务事实及诊断。首版以 JSON 交付。消费者只读产物，所需索引在读取后构建。新增一个只组合已有信息的查询，无需读取项目配置、运行构图插件或重新分析源码。
+
+下表假设已有快照。显式指定快照时不自动重新构图。
+
+| 请求 | 需要的扩展 | 验收重点 |
+| --- | --- | --- |
+| 根据当前分支与基线的差异查影响 | Git Provider、Impact Consumer | 核对变更新侧版本与快照版本。版本不匹配须报告，不能套用另一版本的行号 |
+| 在离线环境重放同一组已归一的变更 | Impact Consumer | 快照、变更输入和旧侧证据相同时，命中、排除与缺口和上一次一致，无需访问 Git |
+| 离线查询 Button 的直接使用 | Refs Consumer | 无需变更输入。即使生产端路由插件未安装，也能返回快照里的直接引用 |
+
+集成测试同时检查模块加载和调用次数。将测试用的构图配置及未选扩展设为一经导入就抛错，离线查询仍应成功。显式选中的扩展加载失败时应报告角色、实例标识与失败原因，不能返回空结果。这样可以发现统一入口静态导入了全部扩展、但没有调用它们的问题。
 
 ### Git 是输入适配器
 

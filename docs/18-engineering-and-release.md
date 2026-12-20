@@ -30,7 +30,12 @@
 
 - 先处理边界、错误和可提前结束的分支。函数用 return 或 throw，循环用 continue 或 break。避免用多层三元或重复互斥条件掩盖原来的控制流。
 - 解析行区间、归一化路径、匹配成员、合并传播状态优先写成输入输出明确的函数。性能敏感的图遍历可以用显式队列，避免反复复制完整路径。
-- 有状态和资源寿命的对象用清晰的接口封装，例如 PluginRegistry 管理订阅与释放，SnapshotReader 管理只读索引。让多个 Consumer 共享查找能力。只有一组无状态函数时，直接导出函数。
+- 有状态和资源寿命的对象用清晰的接口封装，例如 PluginRegistry 管理订阅与释放，SnapshotReader 管理只读索引。可复用的查询算法由 Consumer 导出，只有一组无状态函数时，直接导出函数。
+
+### 查询边界的回归验证
+
+- 包依赖检查应禁止 Core 直接或间接依赖具体 Consumer、CLI 和 SDK 入口。构图与快照测试应能独立运行。
+- 用[同一组件的两处使用](11-config-and-consumers.md)做集成回归。Refs 查到 JSX 渲染和属性传值两处。业务 Consumer 复用导出的函数限定 JSX 时只返回第一处，并保留相同的引用 ID 和位置。再次查询全部引用仍返回两处，验证查询没有改写快照。
 - 抽取具名的领域操作。两处逻辑语义相同才复用，避免拿一个带大量开关的函数同时处理路由识别、链接和影响传播。文件超长先检查职责，再按阶段或稳定接口拆开。
 
 ## 2. 用样例验证工具真正交付的东西
@@ -48,7 +53,7 @@ samples/
         input.json                  # 文件行号或符号选择器
         expected.json               # 必须命中、排除、证据与诊断
       change-button-by-git/
-        change.patch                # M2 在临时副本里应用
+        change.patch                # M1 在临时副本里应用
         expected.json
   esm-barrels/
   usage-kinds/
@@ -62,8 +67,9 @@ samples/
 
 | 阶段 | 样例优先覆盖 | 最容易漏掉的失败 |
 | --- | --- | --- |
-| M1 | react-orders、esm-barrels、usage-kinds、graph-cycles | 同文件兄弟页面误报，属性传值算成直接渲染，循环导致不可终止，离线查询偷读源码 |
-| M2 | workspace-ui、custom-routes、固定版本真实项目 | 只改公共包找不到应用，别名或多层转发失效，Git 删除误命中下一行，包配置泄漏 |
+| M1 基础样例 | react-orders、esm-barrels、usage-kinds、graph-cycles | 同文件兄弟页面误报，属性传值算成直接渲染，循环导致不可终止，离线查询偷读源码 |
+| M1 内部试用 | workspace-ui、Git 变更、固定版本真实项目 | 只改公共包找不到应用，Git 删除误命中下一行，分支与手工查询结果不一致，断链被当作无影响 |
+| M2 | workspace-ui 子路径与条件入口、custom-routes、更多真实项目 | 嵌套路由漏报，跨包配置泄漏，旧关系丢失 |
 | M3 | multi-target、custom-model、成员路径和副作用样例 | Web 与 H5 拼出不存在的路径，写一个状态字段影响整个 Store |
 
 **样例输入和测试程序分别管理。** 样例源码允许包含旧代码、if/else、长文件、未使用 import、歧义转发甚至故意写错的语法。对这些输入禁用自动格式化和仓库风格修复，避免改变行号和用例语义。测试驱动、工具源码照常 lint。样例留在 monorepo 内，默认不参与工具的依赖安装或 npm 发布，内部 workspace 样例保留自己的清单。

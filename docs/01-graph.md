@@ -44,6 +44,24 @@ export function Preview() { return <InternalButton /> }
 
 这个文件只有一处 JSX 直接使用 B，却有两个受影响导出。若每条边复制完整 referenceList，多个导出会反复存储同一批位置。反过来，仅有边也不够，删掉 Page 和 Preview 后，文件中仍有一处真实 JSX 引用。
 
+### 从使用点恢复出口依赖
+
+旧版按 exportSpecifier 汇总其依赖的 importedSpecifier 和使用位置。上例中 Page 和 Preview 的记录都能追到 B。这回答了“某个出口依赖哪些导入”。现在将它作为 Consumer 需要时计算的结果。构图时只为每次直接使用留一份记录。
+
+| 使用点 | 直接使用者 owner | 直接引用的绑定 | 位置 |
+| --- | --- | --- | --- |
+| R1 | InternalButton | via → 导入 B | `<B />` |
+| R2 | Page | source → InternalButton | Page 内的 `<InternalButton />` |
+| R3 | Preview | source → InternalButton | Preview 内的 `<InternalButton />` |
+
+单文件阶段先用局部句柄记录直接关系。确定哪个声明从哪个名字导出是另一项工作，允许 `export { Page }` 写在 Page 的声明之前。等文件内绑定和模块链接齐备后再归并身份。导入 B 的目标若未解析，R1 仍能按导入和位置查询，不能为它虚构一个已确定的来源。
+
+查询 Page 的值依赖时，从出口定位 Page，沿同文件入边查到 R2，再经 InternalButton 查到 R1 对应的导入 B。只需导入集合时按绑定去重，要求解释时才保留代表前驱。类型引用等非传播记录要按 owner 查询。纯转发直接查出口和导入绑定，无需伪造使用点。局部环按状态去重，未保留的函数内部步骤不能承诺逐步还原。
+
+回归可再加一句 `export { Page as OrderPage }`。应增加一个可查询的出口名，R1–R3 和既有值传播边均不增加。移动导出语句只影响相应的源码位置，不能改变各出口依赖的导入集合。
+
+### 证据与传播
+
 以下按三种需求划分逻辑信息。直接使用证据用于定位和解释。首版建议在同一 JSON 中存一份使用点，规则按 ID 关联，次数需要时再算。详见[数据组织与取舍](15-snapshot-internals.md)。
 
 | 记录 | 这个例子中的内容 | 查询 |
