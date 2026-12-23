@@ -1,0 +1,89 @@
+import { finalize, open, type Plugin, type SnapshotDraft } from '@depfox/core'
+import { javascript, type Tag } from '@depfox/language-javascript'
+import type { LanguageAdapter, LinkedModule } from '@depfox/core'
+import { reactRoutes } from '@depfox/plugin-react-routes'
+import { hash, normalize, plan, resolveRequests, type Revision } from './project.ts'
+import { merge, linkContexts, linkEdges } from './link.ts'
+import { TaskPlugins, type PluginSelection } from './plugins.ts'
+export { normalize, reactRoutes }
+export type { Revision, PluginSelection }
+export type BuildPlugin = Plugin<Tag>
+
+function emptySnapshot(roots: string[], excluded: string[], plugins: string[]): SnapshotDraft {
+  return {
+    meta: {
+      schemaVersion: 3,
+      target: 'default',
+      snapshotId: 'pending',
+      revision: null,
+      roots,
+      excluded,
+      plugins,
+    },
+    files: [],
+    symbols: [],
+    anchors: [],
+    requests: [],
+    imports: [],
+    exports: [],
+    links: [],
+    references: [],
+    edges: [],
+    facts: [],
+    diagnostics: [],
+  }
+}
+
+export function build(
+  root: string,
+  scope: readonly string[] = ['.'],
+  revision: Revision | null = null,
+  plugins: PluginSelection<Tag> = [reactRoutes()],
+  language: LanguageAdapter<Tag> = javascript,
+) {
+  return buildWith(language, root, scope, revision, plugins)
+}
+
+export function buildWith<Event>(
+  language: LanguageAdapter<Event>,
+  root: string,
+  scope: readonly string[] = ['.'],
+  revision: Revision | null = null,
+  plugins: PluginSelection<Event> = [],
+) {
+  const task = new TaskPlugins<Event>()
+  let failure: unknown
+  try {
+    const enabled = task.setup(plugins)
+    const roots = [...new Set(scope.map(normalize))].sort()
+    const project = plan(root, roots, task, (file) => language.accepts(file), revision)
+    const graph = emptySnapshot(roots, project.excluded, enabled)
+    const modules = new Map<string, LinkedModule>()
+    const started = performance.now()
+    for (const file of [...project.files].sort()) {
+      const code = project.read(file)
+      graph.files.push({
+        file,
+        hash: hash(code),
+        lines: code.split(/\r\n|[\n\r\u2028\u2029]/).length,
+      })
+      const summary = language.analyzeFile(file, code, (event) => task.analyze(file, event, graph))
+      modules.set(file, merge(graph, summary))
+    }
+    const parsed = performance.now()
+    resolveRequests(graph, project, task)
+    language.link(graph, modules)
+    task.link(linkContexts(graph, modules))
+    linkEdges(graph)
+    const linked = performance.now()
+    graph.meta.revision = revision?.finish() ?? null
+    const snapshot = finalize(graph)
+    task.ready(() => open(snapshot))
+    return { snapshot, parseMs: parsed - started, linkMs: linked - parsed }
+  } catch (error) {
+    failure = error
+    throw error
+  } finally {
+    task.dispose(failure)
+  }
+}

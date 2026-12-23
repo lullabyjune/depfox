@@ -1,0 +1,5 @@
+packages:
+  - packages/*
+  - packages/consumers/*
+allowBuilds:
+  esbuild: true

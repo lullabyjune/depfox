@@ -1,5 +1,13 @@
 # 配置归属、共享分析产物与消费接口
 
+> M1 的三个 Consumer 有独立子路径，扩展由调用方显式提供。CLI 不执行业务配置。见[已实现的包边界](README.md#m1-工程边界)和[安装包类型用例](../samples/installed-sdk/query.mts)。下文中业务配置文件和多目标能力仍属设计讨论。
+
+## M1 查询入口
+
+从 `depfox` 打开快照，按需引入 `depfox/consumers/refs`、`depfox/consumers/impact`、`depfox/consumers/components`。内部 `packages/query` 共享选择器定位、证据、传播状态与结果上下文。三类业务结果各由对应 Consumer 生成。构图入口单列为 `depfox/build`。
+
+查询应区分当前匹配、可证明零命中、范围外和证据不全。联合查询保留每个输入的结果，批次可以同时有命中与缺口。按注册行或出口查询时约束首跳。查询声明可覆盖其不同出口和普通使用。详见[逐输入反例](../tests/behavior/decisions.test.mjs)。
+
 [返回设计索引](README.md) · 2026-12-18 · 讨论稿，示意 API 未实现
 
 建议允许根配置和包配置同时存在。根配置定义仓库共同约定和允许范围，包配置只描述本包差异，Target 表达运行形态。一个包无本地配置时直接继承默认值。一次引擎运行仍只有一个调度器和一张选定范围内的共享图。

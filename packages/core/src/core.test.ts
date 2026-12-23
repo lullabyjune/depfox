@@ -1,0 +1,220 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { finalize, open, parse, type SymbolId, type ImportId } from './index.ts'
+
+function data() {
+  const at = { file: 'a.ts', line: 1, end: 1 }
+  return {
+    meta: {
+      schemaVersion: 3,
+      snapshotId: 'example',
+      revision: null,
+      target: 'default',
+      roots: ['.'],
+      excluded: [],
+      plugins: [],
+    },
+    files: [{ file: 'a.ts', lines: 1, hash: 'file' }],
+    anchors: [],
+    symbols: [
+      { ...at, id: 0, name: 'a', kind: 'variable' },
+      { ...at, id: 1, name: 'b', kind: 'variable' },
+    ],
+    references: [{ ...at, id: 0, owner: 1, source: 0, local: 'a', via: null, usage: 'read' }],
+    edges: [
+      { from: 0, to: 1, rules: [{ evidence: 0, precision: 'declaration', target: 'default' }] },
+    ],
+    facts: [],
+    requests: [],
+    imports: [],
+    exports: [],
+    links: [],
+    diagnostics: [],
+  }
+}
+await test('Read-only indexes, round trip and caller isolation', () => {
+  const input = data()
+  const sealed = finalize(input)
+  const g = open(sealed)
+  assert(Object.isFrozen(sealed) && Object.isFrozen(sealed.symbols[0]))
+  input.symbols[0]!.name = 'mutated'
+  const first = g.declarations('a.ts')[0]!
+  assert.equal(first.name, 'a')
+  assert(Object.isFrozen(first) && Object.isFrozen(g.outbound(first.id)))
+  assert.deepEqual(g.references(first.id), parse(JSON.stringify(g.snapshot)).references(first.id))
+})
+await test('Corrupt identities, ranges, evidence, targets and endpoints fail on both load paths', () => {
+  const s = data()
+  for (const bad of [
+    { ...s, meta: { ...s.meta, schemaVersion: 1 } },
+    { ...s, meta: { ...s.meta, schemaVersion: 4 } },
+    { ...s, symbols: [s.symbols[0], s.symbols[0]] },
+    { ...s, references: [{ ...s.references[0], end: 2 }] },
+    { ...s, edges: [{ ...s.edges[0], from: 99 }] },
+    {
+      ...s,
+      edges: [
+        { ...s.edges[0], rules: [{ target: 'default', precision: 'declaration', evidence: 2 }] },
+      ],
+    },
+    {
+      ...s,
+      edges: [
+        { ...s.edges[0], rules: [{ target: 'other', precision: 'declaration', evidence: 0 }] },
+      ],
+    },
+  ]) {
+    assert.throws(() => finalize(bad))
+    assert.throws(() => open(bad))
+    assert.throws(() => parse(JSON.stringify(bad)))
+  }
+})
+
+await test('Old payloads explicitly request a rebuild before schema decoding', () => {
+  for (const version of [1, 2, 4]) {
+    const unsupported = { meta: { schemaVersion: version } }
+    assert.throws(() => open(unsupported), /rebuild/i)
+    assert.throws(() => parse(JSON.stringify(unsupported)), /rebuild/i)
+  }
+})
+
+await test('Content identity tolerates key order but rejects stale handles and stale data', () => {
+  const s = data()
+  const at = { file: 'a.ts', line: 1, end: 1 }
+  const meta = { ...s.meta, plugins: ['example'] }
+  const fact = { ...at, kind: 'test', producer: 'example', symbol: 0 }
+  const first = finalize({ ...s, meta, facts: [{ ...fact, data: { a: 1, b: 2 } }] })
+  const same = finalize({ ...s, meta, facts: [{ ...fact, data: { b: 2, a: 1 } }] })
+  assert.equal(same.meta.snapshotId, first.meta.snapshotId)
+  const modified = { ...same, facts: [{ ...fact, data: { a: 2, b: 1 } }] }
+  assert.throws(() => open(modified), /identity/)
+  const next = finalize(modified)
+  const g = open(first)
+  const handle = g.handle(g.declarations('a.ts')[0]!.id)
+  assert.equal(open(same).resolveHandle(handle).name, 'a')
+  assert.throws(() => open(next).resolveHandle(handle), /mismatch/)
+  assert.throws(() => g.symbol(10000 as SymbolId), /Invalid symbol ID/)
+  assert.throws(() => g.binding(-1 as ImportId), /Invalid import ID/)
+})
+
+await test('Plugin evidence is provenance-bound and may connect symbols in distinct files', () => {
+  const s = data()
+  const file = 'b.ts'
+  const plugin = 'company'
+  const input = {
+    ...s,
+    meta: { ...s.meta, plugins: [plugin] },
+    files: [...s.files, { file, lines: 1, hash: 'b' }],
+    symbols: [s.symbols[0], { ...s.symbols[1], file, kind: 'plugin:virtual' }],
+    references: [{ ...s.references[0], usage: 'plugin', plugin }],
+  }
+  const g = open(finalize(input))
+  assert.equal(g.outbound(g.declarations('a.ts')[0]!.id)[0]?.to, g.declarations(file)[0]?.id)
+  assert.throws(() => finalize({ ...input, meta: s.meta }), /reference producer/)
+  assert.throws(() => finalize({ ...input, references: s.references }), /reference owner/)
+})
+
+await test('Lookups include overlapping intervals and written symbols, excluding siblings', () => {
+  const input = data()
+  const s = finalize({
+    ...input,
+    files: [{ ...input.files[0], lines: 10 }],
+    symbols: [
+      { ...input.symbols[0], end: 8 },
+      { ...input.symbols[1], line: 3, end: 4 },
+    ],
+    anchors: [{ file: 'a.ts', line: 7, end: 9, symbol: 1 }],
+  })
+  const g = open(s)
+  assert.deepEqual(
+    g.range('a.ts', 4, 5).symbols.map((row) => row.name),
+    ['a', 'b'],
+  )
+  const rows = g.range('a.ts', 8)
+  assert.deepEqual(
+    rows.symbols.map((row) => row.name),
+    ['a'],
+  )
+  assert.equal(g.symbol(rows.anchors[0]!.symbol).name, 'b')
+  assert.deepEqual(g.range('a.ts', 10).anchors, [])
+  assert.throws(() => g.range('a.ts', 4, 3), /line range/)
+  assert.throws(() => finalize({ ...s, anchors: [{ ...s.anchors[0], symbol: 2 }] }), /anchor/)
+})
+
+await test('Reverse indexes follow named exports, star forwarding and exported local aliases', () => {
+  const input = data()
+  const barrel = { file: 'barrel.ts', line: 1, end: 1 }
+  const star = { ...barrel, file: 'star.ts' }
+  const alias = { ...barrel, file: 'alias.ts' }
+  const extra = [barrel, star, alias].map(({ file }) => ({ file, lines: 1, hash: file }))
+  const graph = {
+    ...input,
+    files: [...input.files, ...extra],
+    requests: [
+      { ...barrel, kind: 'reexport', specifier: './a', target: 'a.ts', status: 'resolved' },
+      { ...star, kind: 'reexport', specifier: './barrel', target: barrel.file, status: 'resolved' },
+      { ...alias, kind: 'import', specifier: './star', target: star.file, status: 'resolved' },
+    ],
+    imports: [
+      { ...alias, id: 0, local: 'B', imported: 'Action', space: 'value', request: 2, source: 0 },
+    ],
+    exports: [
+      { ...barrel, file: 'a.ts', name: 'a', local: 'a', space: 'value' },
+      { ...barrel, name: 'Action', request: 0, imported: 'a', space: 'value' },
+      { ...star, name: '*', request: 1, imported: '*', star: true, space: 'value' },
+      { ...alias, name: 'Save', local: 'B', space: 'value' },
+    ],
+    links: [
+      { file: 'a.ts', name: 'a', steps: [0], source: 0, status: 'linked' },
+      { file: barrel.file, name: 'Action', steps: [1], source: 0, status: 'linked' },
+      { file: star.file, name: 'Action', steps: [2], source: 0, status: 'linked' },
+      { file: alias.file, name: 'Save', steps: [3], source: 0, status: 'linked' },
+    ],
+  }
+  const g = open(finalize(graph))
+  assert.deepEqual(g.incomingLinks('a.ts', 'a'), [g.link(barrel.file, 'Action')])
+  assert.deepEqual(g.incomingLinks(barrel.file, 'Action'), [g.link(star.file, 'Action')])
+  assert.deepEqual(g.incomingLinks(star.file, 'Action'), [g.link(alias.file, 'Save')])
+  const [binding] = g.importers(star.file, 'Action')
+  assert.equal(g.binding(binding!.id).local, 'B')
+  assert.equal(g.request(binding!.request).target, star.file)
+  const [id] = g.range(star.file, 1).exportIds
+  assert.equal(g.exportEntry(id!).star, true)
+  assert.deepEqual(g.linksForExport(id!), [g.link(star.file, 'Action')])
+  graph.links[1]!.source = 1
+  assert.throws(() => finalize(graph), /link step source/)
+  graph.links[1]!.source = 0
+  graph.requests[1]!.target = star.file
+  assert.throws(() => finalize(graph), /link step cycle/)
+})
+
+await test('One edge retains both occurrences and their individual precision', () => {
+  const input = data()
+  const second = { ...input.references[0], id: 1, usage: 'member' }
+  const rules = [input.edges[0]!.rules[0], { evidence: 1, target: 'default', precision: 'widened' }]
+  const graph = {
+    ...input,
+    references: [...input.references, second],
+    edges: [{ from: 0, to: 1, rules }],
+  }
+  const g = open(finalize(graph))
+  const edge = g.outbound(g.declarations('a.ts')[0]!.id)[0]!
+  assert.deepEqual(
+    edge.rules.map((rule) => g.reference(rule.evidence).usage),
+    ['read', 'member'],
+  )
+  assert.equal(g.inbound(edge.to)[0], edge)
+  assert.throws(() => finalize({ ...graph, edges: input.edges }), /missing propagation rule/)
+  assert.throws(
+    () => finalize({ ...graph, edges: [...graph.edges, ...input.edges] }),
+    /edge endpoints/,
+  )
+  assert.throws(
+    () =>
+      finalize({
+        ...graph,
+        edges: [{ ...edge, rules: rules.map((rule) => ({ ...rule, precision: 'declaration' })) }],
+      }),
+    /precision/,
+  )
+})

@@ -1,0 +1,8 @@
+{
+  "file":"src/ui/Button.tsx", "symbol":"Button", "line":2,
+  "pages":["/order"], "excluded":["/audit"],
+  "path":["Button","InternalButton","OrderPage"],
+  "direct":[["src/pages.tsx",3,"B","jsx","InternalButton"]],
+  "forwards":["src/ui/index.ts","src/index.ts"],
+  "unused":["src/unused.ts"]
+}

@@ -1,0 +1,8 @@
+{
+  "unknown": [],
+  "mixed": ["/","/inside"],
+  "overridden": [],
+  "static": ["/fixed"],
+  "local": [],
+  "usageLine": 3
+}

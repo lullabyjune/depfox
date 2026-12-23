@@ -2,6 +2,12 @@
 
 [返回设计索引](README.md) · 设计讨论稿 · [成员传播与源码契约](13-source-contract.md) · [应用和 Target](11-config-and-consumers.md)
 
+## v3 实际离线交付
+
+构图和分支归一化分别产出 schemaVersion 为 3 的快照与变更文件。按行、符号和页面查询只带快照与输入。重放 Diff 另带同一 snapshotId 与 HEAD 的变更文件。离线读者不需要业务源码、Git、Babel 或构图插件。旧图缺少绑定、区间与别名证据，不能只改版本号。用新版本重新运行 build 和 diff，保留旧产物供原工具复查。
+
+[安装包回归](../scripts/verify-package.mjs)和[隔离进程](../tests/helpers.ts)检查实际可用入口。[验收记录](28-m1-v3-acceptance.md)说明迁移与限制。下文图表为设计示意。
+
 **一份 ProjectSnapshot 对应一次确定的分析结果。** CI 用待部署版本的源码、配置和插件生成快照。查询方拿到快照就能列页面、查组件、按行定位和解释影响。当前哪个版本在线，由发布系统提供。
 
 ## 1. 先看一个页面

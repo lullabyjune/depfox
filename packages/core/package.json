@@ -1,0 +1,11 @@
+{
+  "name": "@depfox/core",
+  "version": "0.1.0-alpha.1",
+  "private": true,
+  "type": "module",
+  "source": "./src/index.ts",
+  "exports": "./src/index.ts",
+  "devDependencies": {
+    "zod": "^4.1.0"
+  }
+}

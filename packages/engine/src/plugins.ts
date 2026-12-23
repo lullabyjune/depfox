@@ -1,0 +1,190 @@
+import {
+  Registry,
+  release,
+  failure,
+  type Hooks,
+  type Registration,
+  type SnapshotDraft,
+  type AnalyzeContext,
+  type Plugin,
+  type Subscriptions,
+  type AccessContext,
+  type Resolution,
+  type LinkContext,
+  type GraphReader,
+} from '@depfox/core'
+
+type Entry<T> = { id: string; handle: T }
+
+function invoke<T>(id: string, stage: string, run: () => T): T {
+  try {
+    const value = run()
+    if (value instanceof Promise) {
+      void value.catch(() => {})
+      throw new Error('Async hooks are unsupported by synchronous build')
+    }
+    return value
+  } catch (cause) {
+    throw failure('Plugin ' + id + ' at ' + stage, cause)
+  }
+}
+
+function scoped<T>(run: (check: () => void) => T): T {
+  let active = true
+  try {
+    return run(() => {
+      if (!active) throw new Error('Plugin phase closed')
+    })
+  } finally {
+    active = false
+  }
+}
+
+export type PluginSelection<Event> =
+  | readonly Plugin<Event>[]
+  | {
+      available: readonly Registration<Plugin<Event>>[]
+      enabled: readonly string[]
+    }
+export class TaskPlugins<Event> {
+  private readonly registry = new Registry<Plugin<Event>>('plugin')
+  private readonly hooks: { [K in keyof Hooks<Event>]: Entry<Hooks<Event>[K]>[] } = {
+    plan: [],
+    access: [],
+    analyze: [],
+    resolve: [],
+    link: [],
+    graphReady: [],
+    dispose: [],
+  }
+
+  private register(selection: PluginSelection<Event>) {
+    if ('available' in selection) {
+      for (const item of selection.available) this.registry.register(item)
+      return [...selection.enabled]
+    }
+    for (const [index, plugin] of selection.entries()) {
+      this.registry.register({
+        id: plugin.id,
+        source: (plugin.source ?? 'plugins') + '[' + index + ']',
+        create: () => plugin,
+      })
+    }
+    return selection.map((plugin) => plugin.id)
+  }
+  setup(selection: PluginSelection<Event>) {
+    const ids = this.register(selection)
+    if (new Set(ids).size !== ids.length)
+      throw new Error('Duplicate plugin activation: ' + ids.join(', '))
+    for (const id of ids) {
+      const plugin = this.registry.get(id)
+      if (plugin.id !== id) throw new Error('Expected plugin ' + id + ', got ' + plugin.id)
+      const hooks = this.hooks
+      scoped((check) => {
+        function on<K extends keyof Hooks<Event>>(key: K) {
+          return (handle: Hooks<Event>[K]) => {
+            check()
+            hooks[key].push({ id, handle })
+          }
+        }
+        const subscriptions: Subscriptions<Event> = Object.freeze({
+          plan: on('plan'),
+          access: on('access'),
+          analyze: on('analyze'),
+          resolve: on('resolve'),
+          link: on('link'),
+          graphReady: on('graphReady'),
+          dispose: on('dispose'),
+        })
+        invoke(id, 'setup', () => plugin.setup(subscriptions))
+      })
+    }
+    return ids
+  }
+
+  plan(roots: string[], exclude: (path: string) => void) {
+    for (const { id, handle } of this.hooks.plan) {
+      scoped((check) =>
+        invoke(id, 'plan', () =>
+          handle({
+            roots: Object.freeze([...roots]),
+            exclude(path) {
+              check()
+              exclude(path)
+            },
+          }),
+        ),
+      )
+    }
+  }
+
+  access(input: AccessContext) {
+    for (const { id, handle } of this.hooks.access) {
+      if (invoke(id, 'access ' + input.file, () => handle(Object.freeze(input))) === false)
+        return false
+    }
+    return true
+  }
+
+  analyze(file: string, event: Event, graph: SnapshotDraft) {
+    for (const { id, handle } of this.hooks.analyze) {
+      scoped((check) => {
+        const api: AnalyzeContext = {
+          file,
+          request(specifier, line, end = line) {
+            check()
+            graph.requests.push({
+              file,
+              specifier,
+              line,
+              end,
+              kind: 'side-effect',
+              status: 'unresolved',
+              target: null,
+            })
+          },
+          report(issue) {
+            check()
+            graph.diagnostics.push({ ...issue, file })
+          },
+        }
+        invoke(id, 'analyze ' + file, () => handle(structuredClone(event), Object.freeze(api)))
+      })
+    }
+  }
+
+  resolve(file: string, specifier: string): Resolution {
+    let current = specifier
+    for (const { id, handle } of this.hooks.resolve) {
+      const result = invoke(id, 'resolve ' + file, () =>
+        handle(Object.freeze({ file, specifier, current })),
+      )
+      if (!result) continue
+      if ('target' in result || 'block' in result) return result
+      current = result.rewrite
+    }
+    return { rewrite: current }
+  }
+
+  link(context: (id: string, check: () => void) => LinkContext) {
+    for (const { id, handle } of this.hooks.link) {
+      scoped((check) => invoke(id, 'link', () => handle(Object.freeze(context(id, check)))))
+    }
+  }
+
+  ready(open: () => GraphReader) {
+    if (!this.hooks.graphReady.length) return
+    const graph = open()
+    for (const { id, handle } of this.hooks.graphReady)
+      invoke(id, 'graphReady', () => handle(graph))
+  }
+
+  dispose(error?: unknown) {
+    const callbacks = this.hooks.dispose.reverse().map(
+      ({ id, handle }) =>
+        () =>
+          invoke(id, 'dispose', handle),
+    )
+    release([...callbacks, () => this.registry.dispose()], error)
+  }
+}

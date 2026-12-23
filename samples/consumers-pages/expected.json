@@ -1,0 +1,9 @@
+{
+  "file": "app.tsx",
+  "home": ["/home","/landing"],
+  "mountLine": 9,
+  "only": ["/home"],
+  "orphans": ["Lost"],
+  "joined": ["matched","incomplete","zero"],
+  "limited": ["matched","out-of-scope"]
+}

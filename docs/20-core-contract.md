@@ -1,8 +1,23 @@
 # M1 Core 数据与只读接口
 
+> 实际交付的 [v3 模型](../packages/core/src/model.ts)区分局部草稿和最终快照。单个 default 目标下，一个已链接的值引用对应一条规则，同端点所有规则均保留。成员读取按声明扩大并报告。类型引用不参与值传播。外部句柄使用 snapshotId 和表内 ID。多成员条件和多目标规则留待后续版本。
+
+## v3 格式要点
+
+| 证据 | 保留的区别 |
+| --- | --- |
+| ModuleRequest.specifierRange 与条目位置 | 修改来源影响整个请求，修改条目仅影响对应绑定 |
+| Binding.namespace、ExportEntry.star | 语法上的星号、字符串星号与空名出口分离 |
+| ExportEntry.form、ExportLink.capture | 区分声明、别名和捕获。source 说明值来自哪里，最近的捕获出口说明绑定身份 |
+| Anchor、Reference.aliasOf | 写入定位到声明，词法别名使用关联直接初始化引用，可沿链回溯 |
+| Fact.evidence、Fact.related | 关联读取必须确属该证据的别名链。同一组件的另一处属性使用不能顶替 |
+| Changes.schemaVersion、snapshotId、head | 绑定重放格式、内容与版本。旧侧存活声明按声明身份选择 |
+
+跨快照传递符号时使用带 snapshotId 的句柄。裸数字只能校验当前表内合法性。引用、规则、绑定与链接依据由写入和读取边界共同核验。区间、反向转发和别名使用索引在读入时构建，不写入完整传播路径。参见[不可信输入回归](../tests/integration/codec.test.ts)。
+
 [设计索引](README.md) · [TypeScript 契约](experiments/coreContract.ts) · [类型反例](experiments/coreContract.types.test.ts) · [快照样例](experiments/coreContract.example.test.ts)
 
-**设计草案，尚未实现引擎。** 已确定的边界是 Core 保存构图证据并提供底层访问，Consumer 定义查询语义。本文建议的记录布局、字段名和方法签名仍可调整。先用[第 16 篇的 M1 验收问题](16-milestones.md)检验契约。
+**本文保留多目标设计草案。** M1 单目标实现见[运行时 schema](../packages/core/src/schema.ts)、[只读接口](../packages/core/src/reader.ts)与[验证记录](28-m1-v3-acceptance.md)。Core 保存构图证据并提供底层访问，Consumer 定义查询语义。
 
 ## 1. 从一条真实会遇到的依赖关系开始
 

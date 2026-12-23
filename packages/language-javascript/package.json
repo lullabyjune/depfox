@@ -1,0 +1,15 @@
+{
+  "name": "@depfox/language-javascript",
+  "version": "0.1.0-alpha.1",
+  "private": true,
+  "type": "module",
+  "source": "./src/index.ts",
+  "exports": "./src/index.ts",
+  "devDependencies": {
+    "@depfox/core": "workspace:*",
+    "@babel/parser": "^7.28.0",
+    "@babel/traverse": "^7.28.0",
+    "@babel/types": "^7.28.0",
+    "@types/babel__traverse": "^7.20.7"
+  }
+}

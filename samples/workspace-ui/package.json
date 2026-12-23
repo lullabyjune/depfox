@@ -1,0 +1,1 @@
+{"private":true,"workspaces":["apps/*","packages/*"],"dependencies":{"react-router-dom":"^6.0.0"}}

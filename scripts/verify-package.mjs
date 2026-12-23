@@ -1,0 +1,44 @@
+import { mkdirSync, copyFileSync, readFileSync, writeFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { resolve, join } from 'node:path'
+import { createRequire } from 'node:module'
+import assert from 'node:assert/strict'
+
+const dir = resolve(process.argv[2])
+const node = (...args) => execFileSync(process.execPath, args, { cwd: dir, stdio: 'inherit' })
+const manifest = JSON.parse(readFileSync(join(dir, 'node_modules/depfox/package.json'), 'utf8'))
+assert.deepEqual(manifest.dependencies ?? {}, {})
+for (const file of ['build.mts', 'query.mts', 'evidence.mts'])
+  copyFileSync(resolve('samples/installed-sdk', file), join(dir, file))
+const tsc = createRequire(import.meta.url).resolve('typescript/bin/tsc')
+node(
+  tsc,
+  '--module',
+  'NodeNext',
+  '--target',
+  'ES2022',
+  '--strict',
+  '--noUncheckedIndexedAccess',
+  '--exactOptionalPropertyTypes',
+  'build.mts',
+  'query.mts',
+  'evidence.mts',
+)
+mkdirSync(join(dir, 'business'))
+writeFileSync(join(dir, 'business/orders.ts'), 'export const Price=1\nexport const Order=2\n')
+node('evidence.mjs')
+writeFileSync(
+  join(dir, 'create.mjs'),
+  `import {create} from './build.mjs'
+import {writeFileSync} from 'node:fs'
+writeFileSync('graph.json',create(process.argv[2]),{flag:'wx'})`,
+)
+node('create.mjs', resolve('samples/react-orders'))
+writeFileSync(
+  join(dir, 'check.mjs'),
+  `import {check} from './query.mjs'
+import {readFileSync} from 'node:fs'
+check(readFileSync('graph.json','utf8'))`,
+)
+node('--permission', '--allow-fs-read=' + dir, 'check.mjs')
+console.log('Installed SDK checks passed for depfox@' + manifest.version)

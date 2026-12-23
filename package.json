@@ -1,0 +1,43 @@
+{
+  "name": "depfox-workspace",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=22.14"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint packages tests scripts eslint.config.js",
+    "format": "prettier --write packages tests scripts eslint.config.js",
+    "test:unit": "node scripts/check-suite.mjs unit",
+    "test:integration": "node scripts/check-suite.mjs integration",
+    "test": "pnpm build && pnpm test:unit && pnpm test:integration && pnpm test:coverage",
+    "check": "pnpm typecheck && pnpm lint && prettier --check packages tests scripts eslint.config.js && pnpm test",
+    "realworld": "node scripts/check-suite.mjs realworld",
+    "test:behavior": "node scripts/check-suite.mjs behavior",
+    "test:matrix": "node --import tsx --test tests/matrix/index.test.ts",
+    "test:coverage": "pnpm test:behavior && node scripts/check-suite.mjs matrix",
+    "test:mutations": "node scripts/check-mutations.mjs"
+  },
+  "devDependencies": {
+    "@depfox/core": "workspace:*",
+    "@depfox/query": "workspace:*",
+    "@types/node": "^22.15.0",
+    "@eslint/js": "^9.30.0",
+    "esbuild": "^0.25.6",
+    "eslint": "^9.30.0",
+    "prettier": "^3.6.0",
+    "tsx": "^4.20.0",
+    "typescript": "5.9.3",
+    "typescript-eslint": "^8.35.0",
+    "@depfox/engine": "workspace:*",
+    "@depfox/language-javascript": "workspace:*",
+    "@depfox/provider-git": "workspace:*",
+    "@depfox/plugin-react-routes": "workspace:*",
+    "@depfox/consumer-impact": "workspace:*",
+    "@depfox/consumer-refs": "workspace:*",
+    "@depfox/consumer-components": "workspace:*"
+  }
+}

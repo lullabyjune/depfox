@@ -8,7 +8,7 @@
 
 ## 从哪里读起
 
-从[首版目标与里程碑](16-milestones.md)开始。M1 以内部可用为目标，计划把分支 Diff、基础跨包分析和固定版本的真实项目回归纳入验收。React 样例负责精确验证命中、排除和解析缺口。协作者拿到 JSON 后可以离线查询使用位置、受影响页面和代表链路。
+从[首版目标与里程碑](16-milestones.md)和 [M1 v3 验收](28-m1-v3-acceptance.md)开始。回归涵盖分支 Diff、基础跨包分析和固定版本的真实项目。协作者拿到 JSON 后可以离线查询使用位置、受影响页面和代表链路。
 
 准备实现 Core 时，先读 [M1 数据与只读接口草案](20-core-contract.md)，对照 [TypeScript 类型](experiments/coreContract.ts)和[跨包样例](experiments/coreContract.example.test.ts)。第 13–15 篇保留问题场景和建模依据。
 
@@ -39,6 +39,11 @@
 | [Symbol 筛选的成本与索引实验](21-symbol-filter.md) | 2 万个合成文件上的索引布局、提前筛选、后置压缩与查询跳转对照 |
 | [快照存储与直接建图实验](22-snapshot-storage.md) | 从 Button 读懂 CSR，比较一次追加、两遍填表、分块 JSON、二进制列和离线重开 |
 | [汇合点之后的计算如何复用](23-impact-propagation.md) | 验证循环、成员、Target、多起点晚到时的联合传播和来源回查，含穷举对照 |
+| [M1 试用记录](24-m1-validation.md) | 固定真实项目、安装包、已通过的场景和分段开销 |
+| [M1 架构缺失与验收复核](25-m1-architecture-audit.md) | 已复现的错误、待验证风险、架构偏差与收尾条件 |
+| [M1 v3 验收](28-m1-v3-acceptance.md) | alpha.2 逐项验收、反例和迁移说明 |
+| [M1 补齐与复验](26-m1-acceptance.md) | alpha.1 证据、包边界、插件接口与迁移说明 |
+| [多来源 Impact 对照](27-consumer-measurement.md) | 分离状态展开、路径归因和输出成本 |
 
 ## 范围约定
 
@@ -96,18 +101,20 @@
 - 路径规则的具体存储、索引布局、预算阈值和副作用默认档位。先用 samples 测量，不预设性能承诺。
 - 插件 API 名称、包拆分、缓存格式、CLI 参数和报告形式。后文的示例说明行为，不承诺稳定接口。
 
-## 建议的工程边界
+## M1 工程边界
 
-M1 建议把 Engine 放在 Core 内部，通过模块边界隔离构图和只读查询。内部 workspace 按维护与复用需要拆分，对外先用一个 `depfox` 包提供 CLI 和 Node.js API。单包安装可能包含构图代码，离线查询入口应能独立加载，避免引入 Babel、构图引擎和生产端插件。
+M1 将 Engine 保留为独立的内部包。Core 提供只读契约、校验和共享注册机制。语言适配器、路由插件、Git Provider、三个 Consumer 各自独立。对外由单个 `depfox` 包提供 CLI、Node API、Consumer 子路径与类型声明。离线入口按需加载查询，不导入 Babel、构图引擎或生产端插件。
 
 | 位置 | 责任 |
 | --- | --- |
-| packages/core | 图与索引、快照读写、共享注册机制。内部 engine 模块负责构图编排、模块定位与插件调度 |
+| packages/core | 图与索引、快照校验与读取、通用接口和共享注册机制 |
+| packages/engine | 构图编排、范围与 workspace 入口、全局 ID、合边、插件调度 |
 | packages/language-javascript | Babel 单文件提取和 JS/TS 语言语义 |
-| packages/plugin-* | React、路由、workspace 入口等构图规则 |
-| packages/provider-* | Git 等外部输入来源 |
-| packages/consumer-* | 实现 Impact、Refs 等查询语义，导出供其他 Consumer 复用的标准函数 |
-| packages/cli、packages/depfox | 命令解析、按需加载、结果输出与对外统一入口。SDK 的便捷查询方法委托给对应 Consumer |
+| packages/plugin-react-routes | React 路由注册与挂载事实 |
+| packages/provider-git | Git 提交、文件、变更区间与旧侧源码 |
+| packages/consumers/{refs,impact,components} | 可独立使用的查询入口与可复用的过滤函数 |
+| packages/query | 仅供消费侧共享的定位、证据、状态与遍历逻辑 |
+| packages/cli | 以 depfox 发布的 CLI、SDK 和 Consumer 子路径。负责按需加载与外部输入适配 |
 | samples/、tests/integration/ | 真实工程形态、变更案例、端到端断言 |
 
-优先用单应用样例串起导出别名、局部包装、页面路由和引用查询，再扩到跨包和成员语义。性能与正确性一起验证，再固定接口。以上均为规划，当前目录只记录设计。
+[验收记录](28-m1-v3-acceptance.md)列出 alpha 接口、样例、真实项目与待补证范围。

@@ -1,0 +1,4 @@
+{
+  "workspaces": ["packages/*"],
+  "dependencies": { "react-router-dom": "6.0.0" }
+}

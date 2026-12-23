@@ -2,9 +2,18 @@
 
 [返回设计索引](README.md) · [里程碑](16-milestones.md) · [测试矩阵](04-validation.md) · 2026-12-19
 
+## 本地候选的验收顺序
+
+1. 锁定依赖后执行 `pnpm check`。它运行类型、Lint、格式、构建、包内、集成、行为清单与完整 ESM 矩阵。新增分支先补人工预期和反例，再更新[适用清单](04-validation.md)。禁止从实现的结果自动录制期望。
+2. `pnpm test:mutations` 用临时构建分别注入错误基线、逐来源误用并集、忽略星号行。先证实未变异候选通过，再要求对应的业务断言失败。构建失败、找不到注入点和用例未运行都算实验失败。
+3. `pnpm realworld` 与 `node --import tsx tests/performance/consumers.ts` 分开运行。记录真实项目版本、正反例、未解析项，比较逐个和联合计算的输出，再讨论时间与内存。
+4. `pwsh -NoProfile -File scripts/verify-alpha.ps1` 打包并离线安装到空目录，严格编译并运行用户代码，用安装版入口再跑集成、行为、矩阵与固定项目。记录归档摘要和未验证平台。变更格式时给出重建办法。发布由维护者另行决定。
+
+[执行脚本](../scripts/check-suite.mjs)在 `.depfox/verification/{workspace,installed}` 写入本次状态、TAP 和清单。先核对本次进程退出码与 `*.status.json`，仅通过后读取同轮清单。矩阵按次保存完整报告。单例调试不得替代完整验收。
+
 **已确定**　每个包有单测，仓库根目录用多组 samples 做集成回归。项目代码使用卫语句和提前退出，禁止 `else` 与 `else if`。通过复用、清晰的职责和适当的抽象限制文件、函数长度。每次正式发布之前必须有通过测试的 alpha。
 
-**Lint 基线已指定**　参考 `@modern-js/eslint-config`。pnpm workspace、Rstest、Changesets、具体行数阈值和发布渠道为建议。工程尚未初始化。
+**工程实现**　采用 pnpm workspace、TypeScript、Node 内置测试运行器与 tsx。ESLint 9 的 flat config 使用 JS 推荐规则和 typescript-eslint 类型感知规则，Prettier 独立检查格式。对照 Modern.js 的风格基线，额外强制分支、文件及函数长度规则。见[生效配置回归](../tests/integration/engineering.test.ts)。下文的 Rstest、Changesets 与发布渠道仍为建议。
 
 ## 1. 以 @modern-js/eslint-config 为参考
 

@@ -1,0 +1,48 @@
+{
+  "name": "depfox",
+  "version": "0.1.0-alpha.2",
+  "type": "module",
+  "bin": {
+    "depfox": "./dist/depfox.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.14"
+  },
+  "types": "./dist/types/cli/src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/types/cli/src/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./build": {
+      "types": "./dist/types/cli/src/build.d.ts",
+      "import": "./dist/build.js"
+    },
+    "./consumers/impact": {
+      "types": "./dist/types/cli/src/consumers/impact.d.ts",
+      "import": "./dist/consumers/impact.js"
+    },
+    "./consumers/refs": {
+      "types": "./dist/types/cli/src/consumers/refs.d.ts",
+      "import": "./dist/consumers/refs.js"
+    },
+    "./consumers/components": {
+      "types": "./dist/types/cli/src/consumers/components.d.ts",
+      "import": "./dist/consumers/components.js"
+    }
+  },
+  "devDependencies": {
+    "@depfox/core": "workspace:*",
+    "@depfox/engine": "workspace:*",
+    "@depfox/language-javascript": "workspace:*",
+    "@depfox/provider-git": "workspace:*",
+    "@depfox/plugin-react-routes": "workspace:*",
+    "@depfox/query": "workspace:*",
+    "@depfox/consumer-impact": "workspace:*",
+    "@depfox/consumer-refs": "workspace:*",
+    "@depfox/consumer-components": "workspace:*"
+  }
+}

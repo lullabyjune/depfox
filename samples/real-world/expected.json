@@ -1,0 +1,11 @@
+{
+  "repository":"https://github.com/gothinkster/react-redux-realworld-example-app.git",
+  "base":"2b4c04c747878792423c3a493bdfb57ad4b4bc1a",
+  "head":"cde269d554ac2f1f298c56dbeff1fbd12ee08b92",
+  "file":"src/components/Register.js","line":99,"symbol":"Register",
+  "path":["Register","default"], "wrapperLine":113, "mountLine":61,
+  "pages":["/register"],
+  "excluded":["/","/login","/editor/:slug","/editor","/article/:id","/settings","/@:username/favorites","/@:username"],
+  "previewPages":["/","/@:username","/@:username/favorites"],
+  "previewUsage":["src/components/ArticleList.js",25]
+}

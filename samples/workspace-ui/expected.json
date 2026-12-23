@@ -1,0 +1,1 @@
+{"file":"packages/ui/Button.tsx","symbol":"Button","line":4,"pages":["/orders","/shop"],"excluded":["/badge"],"uses":[["apps/admin/app.tsx",2],["apps/shop/app.tsx",2]]}
