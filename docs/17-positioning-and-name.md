@@ -4,25 +4,29 @@
 
 ## 命名决定
 
-项目正式命名为 **DepFox**，技术定位为 **Frontend Dependency Analysis**。Dep 取自 Dependency，Fox 让人联想到追踪线索。短名称方便口头推荐和搜索，也为影响面之外的查询保留空间。
+项目正式命名为 **DepFox**，技术定位为 **Code Dependency Intelligence Engine**。Dep 取自 Dependency，Fox 让人联想到追踪线索。短名称方便口头推荐和搜索，也为影响面之外的查询保留空间。
 
 | 场合 | 写法 |
 | --- | --- |
 | 项目名称 | DepFox |
 | 项目目录与 CLI 示例 | `depfox` |
 | 工作区和包级配置示例 | `depfox.config.ts` |
-| 查询示例 | `depfox impact`、`depfox refs`、`depfox pages` |
-| npm 发布方案建议 | `depfox` 统一提供 CLI 和 Node.js API，内部包可独立开发和测试 |
+| 查询示例 | `depfox impact`、`depfox refs`、`depfox components` |
+| 本地试用包 | `depfox` 统一提供 CLI 和 Node.js API，内部包可独立开发和测试 |
 
-CLI、配置和包名均为设计示例。发布前仍需确认 npm 包名可用性和实际发布清单。文档中的 `impact-analysis` 指[第三方 npm 工具](19-impact-analysis-review.md)，保留其实验脚本和结果文件的原名。
+当前命令以[使用指南](usage.md)为准。配置文件名是设计示例。发布前仍需确认 npm 包名可用性和实际发布清单。文档中的 `impact-analysis` 指[第三方 npm 工具](19-impact-analysis-review.md)，保留其实验脚本和结果文件的原名。
 
 ## 产品定位
 
-> **DepFox — Frontend Dependency Analysis**
+> **DepFox — Code Dependency Intelligence Engine**
 >
-> *Analyze once. Discover how your code connects.*
+> *Analyze once. Explore anywhere.*
 
-DepFox 面向前端团队，通过语言适配器和业务插件把源码分析成可复用的关系快照。Impact、Refs、页面与组件清单、业务自定义查询共用这份数据。用户不提供任何变更也能查询。
+DepFox 面向开发者、CI 和 Agent，通过语言适配器和业务插件把源码分析成可离线查询的关系快照。Impact、Refs、页面与组件清单、业务自定义查询共用这份数据。用户不提供任何变更也能查询。
+
+前端是第一个验证场景。现在可以从一个 TS 函数追到 React 页面。将来接入另一种语言时，适配器负责该语言的声明、作用域、绑定和链接规则，框架插件识别业务入口。已有证据足够时复用快照与查询逻辑，避免要求每种语言都实现 ESM 或 React 的约定。
+
+支持两种语言和打通两种语言之间的调用是两项独立能力。例如前端客户端与服务端处理函数同名，仍须有可核对的接口映射才能建立跨语言关系。首页按已验证范围列支持项。新增语言的排期与跨语言规则尚未确定。
 
 首个演示从“改了一行代码，哪些页面需要回归”开始。M1 面向内部试用，展示时标明已经验证的项目、分析范围和限制。仓库公开与版本发布另行决定。
 
@@ -52,7 +56,15 @@ DepFox 面向前端团队，通过语言适配器和业务插件把源码分析�
 
 **最值得验证的组合**是让团队用自己的路由、状态库等约定生成同一份快照，后续人和 Agent 能直接追问影响与用法。面向用户先展示具体问题，内部的图、插件和数据结构放在第二层介绍。现阶段不主张比上述工具更准或更快。
 
-### 一段可复验的演示
+### 怎样展示与验证能力
+
+[Fox Market](../samples/showcase/commerce/) 串起跨应用回归、公共出口变更、直接引用与离线反查。首页展示用户要做的决定、结果和一条证据。完整 JSON 留给可复现的命令。`pnpm demo:render` 从 CLI 结果生成动画，[集成测试](../tests/integration/showcase.test.ts)独立核对预期和画面数据。
+
+后续只有能解释新业务决策的能力才扩充这条故事线。例如成员分析可以用订单金额和订单状态做对照。解析边界和异常组合继续留在小样例中。[固定项目](28-m1-v3-acceptance.md)用于核对真实分支。演示项目只说明这些输入的行为，不能推断其他项目的覆盖率。
+
+### 单应用最小示例
+
+[订单页](usage.md)保留下面这组独立验证，方便第一次使用 CLI 的人逐步检查。
 
 1. 业务项目未安装自己的依赖。CI 用工具和路由插件分析一次，将 JSON 交给另一个只有查询工具的目录。
 2. 从 Button 的实现行找回归范围。应看到经 InternalButton 到 /order 的链路，排除同文件内只使用其他组件的 /audit。
@@ -63,7 +75,7 @@ M1 用真实项目的分支变更核对直接引用和页面归属，再用只�
 
 ## 技术描述筛选记录
 
-初期曾考虑以下描述性名称。最终采用 Frontend Dependency Analysis，明确分析对象是前端代码中的依赖关系。
+早期采用 Frontend Dependency Analysis，突出首个落地场景。随着长期目标明确为多语言复用，项目简介改为 Code Dependency Intelligence Engine，具体语言和框架写在支持范围中。下表保留早期取舍。
 
 | 写法 | 适合的用途 | 取舍 |
 | --- | --- | --- |

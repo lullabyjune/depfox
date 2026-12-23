@@ -18,6 +18,7 @@
   "include": [
     "packages/*/src",
     "packages/consumers/*/src",
+    "scripts/demo",
     "tests"
   ]
 }

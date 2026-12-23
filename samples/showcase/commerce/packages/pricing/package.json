@@ -1,0 +1,1 @@
+{ "name": "@market/pricing", "exports": "./rates.ts" }

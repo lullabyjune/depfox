@@ -1,75 +1,105 @@
-# DepFox
+<h1 align="center">DepFox</h1>
 
-**Frontend Dependency Analysis**
+<p align="center">
+  <strong>Code Dependency Intelligence Engine</strong><br>
+  <em>Analyze once. Explore anywhere.</em>
+</p>
 
-*Analyze once. Discover how your code connects.*
+<p align="center">
+  <a href="#quick-start">快速开始</a> ·
+  <a href="samples/showcase/commerce/">运行案例</a> ·
+  <a href="docs/usage.md">CLI 与 SDK</a> ·
+  <a href="#roadmap">里程碑</a> ·
+  <a href="docs/README.md">设计文档</a>
+</p>
 
-DepFox 是一款面向前端团队的静态依赖分析工具。它的目标是从源码生成一份可离线查询的 JSON 快照，让开发者和 Agent 沿着符号、组件与页面之间的关系回答业务问题。
+**改一行折扣计算，购物车、结算、订单、促销都要查。运费逻辑就写在旁边，为什么运费页没被选中？**
 
-**M1 内部 alpha 提供 CLI、Node API 和 TypeScript 声明。** [验收记录](docs/28-m1-v3-acceptance.md)包含安装与迁移、固定项目、命中与排除和已知限制。尚未公开发布。
+DepFox 是面向多语言扩展的源码依赖分析引擎，首版从 JS、TS 和 React 起步。它把声明、引用和依赖关系存成一份可离线查询的 JSON 快照。开发者、CI 和 AI Agent 可以从一行代码追到业务入口，也可以从入口反查具体使用位置。
 
-| 问题 | 预期结果 |
-| --- | --- |
-| 改了 `Button` 的一行实现，哪些页面需要回归？ | 找到 `/order`，展示 `Button → InternalButton → OrderPage` 的影响链路。 |
-| 准备下线 `Button`，要改哪些代码？ | 定位到 `InternalButton` 中直接使用它的文件和行号，识别导入别名。 |
-| 只拿到快照，能查出 `/order` 直接使用了哪些组件吗？ | 查到 `InternalButton`，再沿引用关系找到它使用的 `Button`。 |
+![Fox Market 演示。折扣影响三个应用的四个页面，运费只影响运费页。支付按钮的实现和公共导出也有不同的影响范围。](docs/commerce.svg)
 
-## 从订单页开始
+[逐步查看这六次查询](samples/showcase/commerce/) · [核对真实项目的分支变更](docs/28-m1-v3-acceptance.md)
 
-使用 Node.js 22.14+ 和 pnpm 11.25.0，在 DepFox 根目录执行。依赖只安装在工具仓库。构图不运行待分析项目的代码、配置或安装脚本。
+## Quick Start
+
+在 DepFox 仓库根目录使用 Node.js 22.14+、pnpm 11.25.0。当前版本为 **0.1.0-alpha.2 内部试用候选**，尚未公开发布。
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm check
-node packages/cli/dist/depfox.js build --root samples/react-orders --out orders.json
-node packages/cli/dist/depfox.js impact --snapshot orders.json --file src/ui/Button.tsx --line 2
-node packages/cli/dist/depfox.js refs --snapshot orders.json --file src/ui/Button.tsx --symbol Button
-node packages/cli/dist/depfox.js components --snapshot orders.json --page /order
-node packages/cli/dist/depfox.js components --snapshot orders.json --file src/pages.tsx --symbol InternalButton
+pnpm demo
 ```
 
-`impact` 返回 `pages` 和 `paths`，其中每个使用位置带有文件和行号。这里应只命中 `/order`。`refs` 分列直接引用、导入绑定、转发和间接使用者。两次 `components` 分别返回 InternalButton 和 Button。选择器使用相对分析根目录的路径，行号从 1 开始，支持闭区间 `--line 2-4`。
+第一次安装只为 DepFox 准备依赖。演示构建 CLI，分析 [Fox Market](samples/showcase/commerce/) 一次，再启动六个独立进程查询同一份快照。你会看到这样的路径，末尾是路由挂载位置。
 
-同名的本地声明和导出指向不同符号时，用 `--declaration NAME` 或 `--export NAME` 明确查询对象。变更公共出口只沿经过这个出口的使用关系传播。
-
-## 在 Node 中离线使用
-
-安装本地 `depfox@0.1.0-alpha.2` 归档后，在 ESM 项目中按需引入查询。示例使用前一步生成的订单快照。旧版图需要重新构建，分支重放的变更文件也要重新生成。
-
-```js
-import { readFileSync } from 'node:fs'
-import { parse } from 'depfox'
-import { refs, findReferences } from 'depfox/consumers/refs'
-import { impact } from 'depfox/consumers/impact'
-import { components } from 'depfox/consumers/components'
-
-const graph = parse(readFileSync('orders.json', 'utf8'))
-const change = [{ file: 'src/ui/Button.tsx', name: 'Button' }]
-const uses = refs(graph, change)
-console.log(findReferences(graph, uses.origins[0].ids[0], 'jsx'))
-console.log(impact(graph, change).pages)
-console.log(components(graph, '/order').direct)
+```text
+折扣  /orders    discountedTotal → PriceDetail → OrdersPage  (apps/admin/app.tsx:12)
+运费  /shipping  shippingFee → ShippingPage                  (apps/storefront/app.tsx:24)
 ```
 
-[安装包样例](samples/installed-sdk/)演示 TypeScript 接口和自定义 Consumer。程序化构图、插件与 Git 入口在 `depfox/build`。
+这两条路径来自**不同的改动**。[第 2 行](samples/showcase/commerce/packages/pricing/rates.ts#L2)计算折后金额，[第 6 行](samples/showcase/commerce/packages/pricing/rates.ts#L6)计算运费。分析沿各自的使用关系传播，即使两个函数写在同一个文件里，也能分开查。
 
-## 分支回归与离线重放
+## 一个按钮，三种问题
 
-安装本地包后使用 `depfox` 命令。选择干净的 Git 仓库根目录，快照和变更文件放到仓库外。输出文件须为新路径。默认扫描整个根目录下的 JS/TS 源码，也可重复传入 `--scope` 同时包含应用与共享包。
+[结算页](samples/showcase/commerce/apps/storefront/app.tsx#L13)写的是 `<Submit />`，[退款页](samples/showcase/commerce/apps/admin/app.tsx#L7)写的是 `<PaymentButton />`。它们用的是同一个组件。
 
-```sh
-depfox build --root ../app --scope apps --scope packages --out graph.json
-depfox diff --root ../app --base main --snapshot graph.json --out changes.json
-depfox impact --snapshot graph.json --changes changes.json --metrics
-```
-
-`diff` 比较共同祖先到 HEAD 的已提交变更。可用 `--head` 指定与快照一致的提交。没有可核对的 Git 版本时仍可使用符号、行号和页面查询。离线时只需查询工具、快照，以及重放分支时的变更文件。查询命令在标准输出返回 JSON，`--metrics` 将计时与峰值内存写到标准错误。
-
-| 返回值 | 如何判断 |
+| 你准备做什么 | DepFox 查到了什么 |
 | --- | --- |
-| `matched`、`zero` | 分析范围内有命中或确认无命中 |
-| `out-of-scope` | 文件未纳入快照，检查 `scope` |
-| `incomplete` | 先看已命中的证据，再检查 `diagnostics`。其中包含全图缺口，不能据此断定某处缺口一定影响本次路径 |
-| `unknown-page` | 没有可确认的挂载。已知组件仍可通过 `refs` 核对 |
+| 改 [PaymentButton 的实现](samples/showcase/commerce/packages/payments/PaymentButton.tsx) | `impact` 找到 `/checkout` 和 `/refund` |
+| 改 [PayNow 公共导出](samples/showcase/commerce/packages/payments/index.ts) | `impact` 只找到 `/checkout`。退款页直接导入实现，绕过了这个出口 |
+| 下线这个组件 | `refs` 找到两处 JSX 使用、一次转发，以及[商家端仅导入未用](samples/showcase/commerce/apps/merchant/app.tsx#L3)的位置。`components` 从 `/checkout` 反查，确认 `Submit` 指向 `PaymentButton` |
 
-[设计文档](docs/README.md) · [首版目标与里程碑](docs/16-milestones.md) · [开发状态](docs/STATUS.md)
+如果支付包的入口丢失，DepFox 仍能找到 `/refund`，并返回 `incomplete` 和未解析的导入位置。这时还不能排除结算页。[查看这组回归测试](tests/integration/showcase.test.ts)
+
+## 一次分析，离线追问
+
+```mermaid
+flowchart LR
+    S[源码] --> A[语言适配器]
+    A --> B[构图与链接]
+    P[框架和业务插件] --> B
+    B --> G[(graph.json)]
+    G --> I[变更影响]
+    G --> R[直接引用]
+    G --> C[页面组件]
+    G --> U[自定义查询]
+```
+
+- **构图时**，CLI 自带分析依赖，无需在业务项目里安装依赖，也不执行业务代码。语言适配器处理语法与绑定，插件补充路由等业务事实。
+- **查询时**，只需要查询工具、快照和查询输入。要重放某次 Git 分支变更，再带上生成的 `changes.json`。查询端无需源码、Git 或构图插件。
+- **扩展时**，已有引用足够做组件使用统计，就直接写 [Consumer](samples/installed-sdk/query.mts)。需要新的业务关系时，再用[插件](samples/installed-sdk/evidence.mts)提供证据。
+
+### 当前支持范围
+
+| 范围 | 内部 alpha 已覆盖 | 当前边界 |
+| --- | --- | --- |
+| 源码与模块 | JS、TS、JSX、TSX，ESM 绑定、别名、多层转发、workspace 包根入口 | 复杂条件入口、子路径和动态加载仍有限制 |
+| 业务入口 | React 静态路由挂载，组件直接渲染与间接影响 | 动态路径可能无法确认。静态可达不代表运行时一定触发 |
+| 变更与查询 | 行号、符号、公共导出、Git 分支变更，CLI、Node API 与 TypeScript 声明 | 删除或改名缺少历史证据时会报告缺口。alpha 快照升级可能需要重建 |
+
+[命令与返回状态](docs/usage.md) · [覆盖用例](docs/04-validation.md) · [安装与迁移](docs/28-m1-v3-acceptance.md)
+
+## Roadmap
+
+| 里程碑 | 用户能解决的问题 | 状态 |
+| --- | --- | --- |
+| **M1 · 依赖快照与离线查询** | 从真实分支改动找到回归页面，核对直接引用，把同一份证据交给协作者 | 内部 alpha.2，Windows 已复验，原生 POSIX 待补证 |
+| **M2 · 更多工程场景** | 追踪懒加载、嵌套路由和复杂包入口，结合旧快照分析删除与改名，让 Agent 按需展开结果 | 规划中，按试用反馈排序 |
+| **M3 · 更细的影响范围** | 修改金额字段时排除只读状态的页面，区分 Web 与 H5 对同一组件的不同实现 | 规划中，优先解决真实误报与漏报 |
+
+[里程碑与验收条件](docs/16-milestones.md) · [最新进度](docs/STATUS.md)
+
+### 长期方向
+
+- **更多语言**。接入新的语言适配器，复用引用、影响和离线查询。跨语言调用需要额外的连接证据。
+- **业务扩展**。让团队描述自己的路由、状态管理、权限或埋点，按业务口径查询。
+- **版本与依赖升级**。探索跨版本关系对比和[第三方包升级影响预估](docs/12-usage-and-upgrades.md)。
+- **测试与 Agent**。将静态候选范围与实际执行记录对照，帮助 Agent 选择回归用例、追问路径和识别未覆盖部分。
+
+这些方向不绑定发布版本或日期。详见[产品定位](docs/17-positioning-and-name.md)和[语言适配设计](docs/10-lifecycle-and-language.md)。
+
+## 参与开发
+
+想补充一种项目写法，可以从一个最小案例开始，列出应该命中的入口、应该排除的入口，以及证据不足时应看到的提示。用 `pnpm check` 运行类型、代码规范、构建和回归检查。
+
+[开发约定](AGENTS.md) · [工程与发布](docs/18-engineering-and-release.md) · [设计索引](docs/README.md)

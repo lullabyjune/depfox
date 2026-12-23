@@ -92,7 +92,9 @@
     "IT39": "A6 · file rename and broken old source leave historical diagnostics",
     "IT40": "A7 · resolve only proven workspace roots and retain entry evidence",
     "IT41": "A7 · unrelated manifests, ambiguous names and denied root exports stay unlinked",
-    "IT42": "B6 · a memory provider and a Git diff enter the same impact consumer"
+    "IT42": "B6 · a memory provider and a Git diff enter the same impact consumer",
+    "IT43": "Fox Market · one offline snapshot distinguishes rates, exports and JSX aliases",
+    "IT44": "Fox Market · a missing payment entry leaves the refund path incomplete"
   },
   "realworld": {
     "RW01": "RealWorld · registration label vs other mounts, shared preview, attribution and replay",

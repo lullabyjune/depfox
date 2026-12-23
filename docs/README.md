@@ -1,10 +1,10 @@
 # DepFox 设计记录
 
-[当前开发状态](STATUS.md) · [研发约定与分工](../AGENTS.md)
+[Fox Market 演示](../samples/showcase/commerce/) · [CLI 与 Node API](usage.md) · [当前开发状态](STATUS.md) · [研发约定与分工](../AGENTS.md)
 
 开发者改了一行代码，想知道哪些模块和页面需要回归。维护者准备下线一个组件，想找到所有直接使用位置。两种任务共用一份构图结果，但对“使用”的定义不同。**回归看传递影响，下线看直接引用，二者都需要源码证据。**
 
-[DepFox](../README.md) 的技术定位是 **Frontend Dependency Analysis**。核心交付是一份可离线查询的代码分析快照。Impact、Refs、页面与组件查询是并列的消费者。见[产品定位与命名](17-positioning-and-name.md)和[第三方工具 impact-analysis 实测](19-impact-analysis-review.md)。
+[DepFox](../README.md) 是可扩展的源码依赖分析引擎（**Code Dependency Intelligence Engine**）。长期目标是让不同语言复用同一套快照与查询能力。当前先用 JS/TS 和 React 验证。Impact、Refs、页面与组件查询是并列的消费者。见[产品定位与命名](17-positioning-and-name.md)和[第三方工具 impact-analysis 实测](19-impact-analysis-review.md)。
 
 ## 从哪里读起
 
