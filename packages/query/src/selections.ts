@@ -14,8 +14,8 @@ import type {
 import { Writes } from './writes.ts'
 import { registration, registrations } from './registrations.ts'
 
-// Each unconstrained state has a symbol ID. An export or a registration
-// constrains the first hop only, so it must have a distinct identity.
+// 声明变化影响它的全部消费者，用符号 ID 即可标识。出口、挂载和写入则限制第一跳。
+// 即便指向同一符号，也不能把这些状态按 ID 合并，否则会把绕开出口的页面算进去。
 export type State =
   | SymbolId
   | {
@@ -38,8 +38,8 @@ export function directUses(g: GraphReader, state: State) {
   return typeof state === 'number' ? g.references(state).filter(isValueUse) : state.uses
 }
 
-// Only slots forwarding the selected export depend on its continued presence.
-// A direct import of the source bypasses the public barrel.
+// 从选定的导出名逆向找导入和再导出。只有同源转发才继承这次改动。
+// 遍历 Set 期间新发现的出口也会被处理，遇到环或同源菱形时同一出口只展开一次。
 function exportState(g: GraphReader, link: ReadLink): State {
   const links = new Set([link])
   const bindings = new Set<ReadBinding>()
@@ -62,8 +62,8 @@ function exportState(g: GraphReader, link: ReadLink): State {
   }
 }
 
-// A registration only shadows its own lines. Contiguous edits can also change
-// ordinary content of the component that owns the Route.
+// 仅当修改与声明的交集完全被路由注册覆盖时，才排除外层声明。
+// 例如同时修改标题和 Route，即使二者位于同一函数，也应保留对外层页面的影响。
 function onlyRegistration(input: Location, owner: Location, parts: Location[] | undefined) {
   if (!parts) return false
   let start = Math.max(input.line, owner.line)
@@ -75,6 +75,7 @@ function onlyRegistration(input: Location, owner: Location, parts: Location[] | 
   return start > last
 }
 
+// 缓存限定于一次查询。相同选择复用同一状态对象，供后续 Set 去重和按输入恢复归因。
 class Locator {
   private readonly exits = new Map<ReadLink, State>()
   private readonly mounts = new Map<ReadFact, State>()
@@ -109,6 +110,7 @@ class Locator {
     const locals = declarations.filter((s) => s.space !== 'type')
     const link = this.g.link(file, name)
     const at = { file, line: 1, end: 1 }
+    // 本地声明和公共出口可能同名却指向不同实现，不能凭名称替用户选择其中一个。
     if (!mode && locals.length && link && locals.every((s) => s.id !== link.source)) {
       const { line, end } = locals[0]!
       issues.push({
@@ -142,8 +144,8 @@ class Locator {
     }
   }
 
-  // Only follow reads derived from the edited initializer. Another alias
-  // of the same component can have completely different ordinary consumers.
+  // 同一个别名既能用于注册，也能作为普通属性传递。沿本次改动涉及的初始化链找后者，
+  // 避免沿整个符号展开而纳入其他别名独有的消费者。
   private ordinaryAliasUses(
     refs: readonly ReadReference[],
     selected: Set<State>,
@@ -190,6 +192,7 @@ class Locator {
     for (const anchor of rows.anchors) {
       if (!selected.has(anchor.symbol)) selected.add(this.writes.at(anchor))
     }
+    // 导入可以只用于转发，此时没有本地运行时引用，仍须追踪它支撑的公共出口。
     const entries = new Set(rows.exportIds)
     for (const binding of rows.imports) {
       if (binding.space === 'type') continue
@@ -204,8 +207,7 @@ class Locator {
         code: 'unknown-range',
         message: 'No matching declaration, write, binding, export or registration',
       })
-    // A single binding or star can intentionally feed more than one page.
-    // Only independent owners of the edited lines warrant a warning.
+    // 一个绑定或星号转发可以合法地通往多个页面。仅对区间涉及多个独立归属的情况提示。
     if (selected.size > 1 && (!known || rows.symbols.length > 1))
       issues.push({
         ...input,
@@ -253,6 +255,7 @@ class Locator {
     return { input, states, diagnostics }
   }
 }
+/** selections 与调用方的输入一一对应，roots 则是联合查询实际需要遍历的状态。 */
 export function locate(g: GraphReader, selectors: readonly Selector[]) {
   const locator = new Locator(g)
   const selections = selectors.map((input) => locator.locate(input))

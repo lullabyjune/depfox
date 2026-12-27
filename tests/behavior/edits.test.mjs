@@ -1,4 +1,4 @@
-import { test } from 'node:test'
+import { test, expectValue } from '../contracts/scenario.mjs'
 import assert from 'node:assert/strict'
 import { fixture as business } from './project.mjs'
 import {
@@ -13,12 +13,21 @@ import {
   base,
 } from '../../samples/esm-edits/inputs.mjs'
 const starGraph = (source, files = {}) => business({ ...base, 'bar.js': source, ...files }).graph()
-function pages(g, sel, expected) {
-  assert.deepEqual(sorted(g.hit(sel).pages), sorted(expected))
+function pages(g, sel, expected, key = 'space.runtime') {
+  const hit = g.hit(sel)
+  expectValue(key, sorted(hit.pages), sorted(expected))
+  assert.deepEqual(
+    hit.origins.map((o) => [o.input, o.pages]),
+    [[sel, sorted(expected)]],
+  )
 }
-function uncertain(hit) {
+function unsupported(hit, file, line, code) {
   assert.equal(hit.status, 'incomplete')
-  assert(hit.diagnostics.length > 0)
+  expectValue(
+    'unknown.locations',
+    hit.diagnostics.filter((d) => d.file === file && d.code === code).map((d) => d.line),
+    [line],
+  )
 }
 function checkChangedSource(file, code, files, number, expected) {
   const app = business({
@@ -36,12 +45,16 @@ function checkChangedSource(file, code, files, number, expected) {
   const rows = [g.query('impact', '--file', file, '--line', String(number)), g.diff(base)]
   for (const [index, result] of rows.entries()) {
     const lostStarHistory = index === 1 && code.startsWith('export *')
-    assert.deepEqual(sorted(result.pages), sorted(expected))
+    expectValue(
+      'link.editedSource',
+      sorted(result.paths.map(({ mount }) => mount.data.path)),
+      sorted(expected),
+    )
+    expectValue('range.changed', sorted(result.pages), sorted(expected))
     assert.deepEqual(
       result.origins.map((origin) => [origin.status, origin.pages]),
       [['matched', sorted(expected)]],
     )
-    assert.deepEqual(sorted(result.paths.map(({ mount }) => mount.data.path)), sorted(expected))
     assert.deepEqual(
       result.diagnostics.map((d) => [d.file, d.line, d.code]),
       lostStarHistory ? [[file, number, 'missing-history']] : [],
@@ -99,8 +112,8 @@ test('P22 inline type re-export beside value and star export', () => {
     'screen.tsx':
       router + "import {type Price,Button as Render} from './bar'\nconst x:Price=1" + tail,
   }).graph()
-  pages(g, decl('main.ts', 'Button'), ['/p'])
-  pages(g, decl('main.ts', 'Price'), [])
+  pages(g, decl('main.ts', 'Button'), ['/p'], 'space.noRuntime')
+  pages(g, decl('main.ts', 'Price'), [], 'space.noRuntime')
   assert.deepEqual(g.direct(decl('main.ts', 'Price')), [])
 })
 test('P23 export type star cannot forward a runtime component', () => {
@@ -110,7 +123,13 @@ test('P23 export type star cannot forward a runtime component', () => {
     'screen.tsx': router + single.replace('./bar.js', './bar') + tail,
   }).graph()
   pages(g, decl('main.ts', 'Button'), [])
-  uncertain(g.hit(decl('main.ts', 'Button')))
+  const hit = g.hit(decl('main.ts', 'Button'))
+  assert.equal(hit.status, 'incomplete')
+  expectValue(
+    'space.runtime',
+    hit.diagnostics.map((d) => [d.file, d.line, d.code]),
+    [['screen.tsx', 2, 'unresolved-import']],
+  )
 })
 test('P24 type star does not create a runtime conflict with a value star', () => {
   const g = business({
@@ -128,7 +147,7 @@ test('P25 namespace import reports the unsupported binding instead of assigning 
     'app.js': "import * as ns from './main.js'\nexport const consumer=ns.Button",
   }).graph()
   assert.deepEqual(g.direct(b), [])
-  assert(g.hit(b).diagnostics.some((d) => d.line === 1 && d.file === 'app.js'))
+  unsupported(g.hit(b), 'app.js', 1, 'unsupported-namespace')
 })
 test('P26 default beside namespace remains queryable and unsupported namespace has a location', () => {
   const g = business({
@@ -138,11 +157,11 @@ test('P26 default beside namespace remains queryable and unsupported namespace h
   }).graph()
   const hit = g.hit(decl('main.js', 'Main'))
   assert.deepEqual(hit.pages, ['/p'])
-  assert(hit.diagnostics.some((d) => d.line === 2 && d.file === 'app.tsx'))
+  unsupported(hit, 'app.tsx', 2, 'unsupported-namespace')
 })
 test('P27 namespace re-export must explain unsupported syntax', () => {
   const g = starGraph("export * as Button from './main.js'")
-  assert(g.hit(b).diagnostics.some((d) => d.line === 1 && d.file === 'bar.js'))
+  unsupported(g.hit(b), 'bar.js', 1, 'unsupported')
   assert.deepEqual(g.direct(b), [])
 })
 test('P28 static dynamic import gives an explicit gap', () => {
@@ -150,14 +169,16 @@ test('P28 static dynamic import gives an explicit gap', () => {
     'main.js': main,
     'app.js': "export const later=()=>import('./main.js')",
   }).graph()
-  assert(g.hit(b).diagnostics.some((d) => d.file === 'app.js' && d.line === 1))
+  unsupported(g.hit(b), 'app.js', 1, 'unsupported')
+  assert.deepEqual(g.direct(b), [])
 })
 test('P29 require call does not invent a named use, shadowed require does not raise the same issue', () => {
   const g = business({
     'main.js': main,
     'app.js': "const m=require('./main.js')\nexport function use(require){return require('item')}",
   }).graph()
-  assert.deepEqual(
+  expectValue(
+    'unknown.locations',
     g.hit(b).diagnostics.map((d) => [d.file, d.line]),
     [['app.js', 1]],
   )
@@ -168,7 +189,7 @@ test('P30 export assignment from a default wrapper reaches the page through the 
     "import {Button} from './main.js'\nfunction wrap(x){return x}\nexport default wrap(Button)",
     { 'screen.tsx': router + "import Render from './bar.js'" + tail },
   )
-  pages(g, b, ['/p'])
+  pages(g, b, ['/p'], 'link.publicPages')
   assert.deepEqual(g.direct(b), [['bar.js', 3, 'default', 'read']])
 })
 
@@ -184,7 +205,8 @@ test('H01 replacing a named export with a sibling retains missing old consumer e
   const hit = app.graph().diff(base)
   assert.deepEqual(hit.pages, ['/audit'])
   assert.equal(hit.status, 'incomplete')
-  assert.deepEqual(
+  expectValue(
+    'git.deletion',
     hit.changes.diagnostics.map((d) => [d.code, d.file, d.line]),
     [['missing-history', 'bar.js', 1]],
   )

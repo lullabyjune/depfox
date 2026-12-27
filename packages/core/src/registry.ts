@@ -11,7 +11,10 @@ export function failure(context: string, cause: unknown) {
   })
 }
 
-/** One role and one task. Registration never loads a factory. */
+/**
+ * 一个任务的一个角色独享一份注册表。注册时只检查来源冲突，
+ * 第一次取用才创建实例，未启用的扩展不产生初始化或释放副作用。
+ */
 export class Registry<T> {
   private readonly definitions = new Map<string, Registration<T>>()
   private readonly instances = new Map<string, T>()
@@ -47,6 +50,7 @@ export class Registry<T> {
 
   dispose() {
     if (this.closed) return
+    // 先封闭注册表，防止清理回调再次加载实例。按首次加载的逆序释放。
     this.closed = true
     const errors: Error[] = []
     for (const [id, value] of [...this.instances].reverse()) {
@@ -63,7 +67,7 @@ export class Registry<T> {
   }
 }
 
-/** Finish all cleanups even if setup or an earlier cleanup failed. */
+/** 执行全部清理回调。有清理失败时保留原异常，便于区分任务失败和释放失败。 */
 export function release(callbacks: readonly (() => void)[], primary?: unknown) {
   const failures: unknown[] = []
   for (const dispose of callbacks) {

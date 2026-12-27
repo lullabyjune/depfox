@@ -3,6 +3,7 @@ import type { NodePath } from '@babel/traverse'
 import type { Location, SymbolId, ImportId, ReferenceId, RequestId } from '@depfox/core'
 import type { LocalSummary } from './contract.ts'
 import { collectEffect } from './writes.ts'
+import { unwrap } from './typescript.ts'
 
 export function location(file: string, node: t.Node): Location {
   return { file, line: node.loc!.start.line, end: node.loc!.end.line }
@@ -13,18 +14,15 @@ export function label(node: t.Identifier | t.StringLiteral) {
 
 // Type assertions disappear before evaluation. A wrapped identifier still
 // captures its current value, whereas a call or arrow owns its own expression.
-function capturedName(node: t.Node): string | undefined {
-  if (t.isIdentifier(node)) return node.name
-  if (
-    t.isTSAsExpression(node) ||
-    t.isTSSatisfiesExpression(node) ||
-    t.isTSTypeAssertion(node) ||
-    t.isTSNonNullExpression(node) ||
-    t.isTSInstantiationExpression(node)
-  )
-    return capturedName(node.expression)
+function capturedName(node: t.Node) {
+  const value = unwrap(node)
+  if (t.isIdentifier(value)) return value.name
 }
 
+/**
+ * 每份源码拥有独立的声明表。先登记所有顶层名字，再把引用挂到最近的所有者。
+ * 这里的编号仅在本文件有效，合并到快照时由引擎统一重定位。
+ */
 export class Module {
   readonly owners = new Map<t.Node, SymbolId>()
   readonly values = new Map<string, SymbolId>()
@@ -86,6 +84,7 @@ export class Module {
   }
 
   private collectImport(node: t.ImportDeclaration) {
+    // 一个请求可以引入多个本地名。保留各自位置，才能区分修改来源与只改一个导入项。
     const request = this.request(node, node.specifiers.length ? 'import' : 'side-effect')
     for (const spec of node.specifiers) {
       let imported = 'default'
@@ -110,6 +109,7 @@ export class Module {
     }
   }
   private collectExports(node: t.ExportNamedDeclaration | t.ExportAllDeclaration) {
+    // 只有语法上的 export * 才走通配转发。引号中的 "*" 是合法的具名导出。
     const space = node.exportKind === 'type' ? 'type' : 'value'
     const entries = this.summary.exports
     if (t.isExportAllDeclaration(node)) {
@@ -205,6 +205,7 @@ export class Module {
       this.collect(path.node)
     }
     for (const effect of effects) collectEffect(this, effect)
+    // 先导出、后导入同样合法。收齐符号后才能区分类型别名与运行时值捕获。
     for (const entry of this.summary.exports) {
       if (entry.local === undefined || entry.space === 'type' || this.values.has(entry.local))
         continue

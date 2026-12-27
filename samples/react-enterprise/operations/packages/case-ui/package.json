@@ -1,0 +1,8 @@
+{
+  "name": "@ops/case-ui",
+  "private": true,
+  "source": "index.ts",
+  "dependencies": {
+    "react": "^18.0.0"
+  }
+}

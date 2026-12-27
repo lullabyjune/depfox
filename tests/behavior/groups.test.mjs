@@ -1,5 +1,5 @@
 import { fixture } from './project.mjs'
-import { test } from 'node:test'
+import { test, expectValue } from '../contracts/scenario.mjs'
 import assert from 'node:assert/strict'
 
 // Each form exposes the same UI and a deliberately unrelated sibling.
@@ -22,10 +22,17 @@ function check(g, name, present, owner, line) {
   const page = '/' + owner.toLowerCase()
   const hit = g.hit(pick)
   assert.deepEqual(hit.pages, present ? [page] : [])
-  assert.deepEqual(hit.origins[0].pages, hit.pages)
+  assert.deepEqual(
+    hit.origins.map((o) => [o.input, o.pages]),
+    [[pick, present ? [page] : []]],
+  )
   assert.equal(hit.status, present ? 'matched' : 'zero')
   assert.deepEqual(hit.diagnostics, [])
-  assert.deepEqual(g.direct(pick), present ? [['screen.tsx', line, owner, 'jsx']] : [])
+  expectValue(
+    'binding.exportUse',
+    g.direct(pick),
+    present ? [['screen.tsx', line, owner, 'jsx']] : [],
+  )
   assert.deepEqual(
     hit.paths.map((p) => [p.mount.data.path, p.path.at(-1).symbol.name]),
     present ? [[page, owner]] : [],

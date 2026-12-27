@@ -42,6 +42,10 @@
 | [M1 试用记录](24-m1-validation.md) | 固定真实项目、安装包、已通过的场景和分段开销 |
 | [M1 架构缺失与验收复核](25-m1-architecture-audit.md) | 已复现的错误、待验证风险、架构偏差与收尾条件 |
 | [M1 v3 验收](28-m1-v3-acceptance.md) | alpha.2 逐项验收、反例和迁移说明 |
+| [M1 能力清单与固定 Corpus](29-corpus.md) | 能力边界、交叉维度、独立真值、样本认证和变异检出 |
+| [多渠道订单系统实测](30-enterprise.md) | React 业务反例、独立调用模型、合计千万项的分布、离线容量与失败阶段 |
+| [售后与历史账期验收](31-operations.md) | 多起点归因、真实账期绑定、业务变形的精确差集与产品实现变异 |
+| [M1 v4 验收与迁移](32-m1-v4-acceptance.md) | alpha.3 动态读取证据、诊断归属、Git 变更边界和升级方法 |
 | [M1 补齐与复验](26-m1-acceptance.md) | alpha.1 证据、包边界、插件接口与迁移说明 |
 | [多来源 Impact 对照](27-consumer-measurement.md) | 分离状态展开、路径归因和输出成本 |
 

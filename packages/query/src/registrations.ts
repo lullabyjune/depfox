@@ -9,7 +9,8 @@ function isMount(fact: ReadFact): fact is KnownMount {
   return typeof fact.data.path === 'string' && fact.data.path.startsWith('/')
 }
 
-// Producer IDs describe provenance. Interpretation depends on the agreed fact contract.
+// 生产者标明证据来自哪里，契约版本决定如何解释。兼容的业务插件同样可以提交路由。
+// web.registration 表明注册已发生但 URL 未知，传播仍须在此停止，避免误报外层页面。
 export function registration(fact: ReadFact, issues: Diagnostic[]): Registration | undefined {
   if (fact.kind !== 'web.mount' && fact.kind !== 'web.registration') return
   const { file, line, end, evidence } = fact

@@ -1,4 +1,4 @@
-import { test } from 'node:test'
+import { test, expectValue } from '../../../tests/contracts/scenario.mjs'
 import assert from 'node:assert/strict'
 import { Registry } from './registry.ts'
 
@@ -33,5 +33,5 @@ await test('Lazy factories, role-local names, duplicate origins and reverse tear
   providers.dispose()
   consumers.dispose()
   assert.throws(() => providers.get('default'), /closed/)
-  assert.deepEqual(disposed, ['last', 'value'])
+  expectValue('lifecycle.release', disposed, ['last', 'value'])
 })

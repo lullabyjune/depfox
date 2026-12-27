@@ -32,13 +32,17 @@ function saturate(rows, seeds) {
   return known
 }
 
+// 保留状态的三个独立维度。对照计算不能复用待测索引的键编码。
+const describe = ({ symbol, member, target }) => [symbol, member, target]
+const reached = run => [...run.reached.values()].map(item => describe(item.state)).sort()
+
 function compare(rows, seeds, out = compile(rows), reversed = compile(rows.toReversed())) {
-  const expected = saturate(rows, seeds).map(key).sort()
+  const expected = saturate(rows, seeds).map(describe).sort()
   const fifo = propagate(out, seeds, { trackParents: true })
   const stack = propagate(out, seeds, { order: 'lifo' })
   const flipped = propagate(reversed, seeds.toReversed())
   for (const run of [fifo, stack, flipped]) {
-    assert.deepEqual([...run.reached.keys()].sort(), expected)
+    assert.deepEqual(reached(run), expected)
   }
   return fifo
 }
@@ -183,6 +187,9 @@ test('热点对象的 2000 个独立字段。只按 Symbol 定位可能仍会检
   assert.equal(baseline.checks, 4_000_000)
   assert.equal(indexed.checks, 2000)
   assert.equal(indexed.reached.size, 4000)
+  const expected = [...seeds, ...seeds.map((_, i) => fact('Page' + i))].map(describe).sort()
+  assert.deepEqual(reached(indexed), expected)
+  assert.deepEqual(reached(baseline), expected)
   assert.deepEqual([...indexed.reached.keys()].sort(), [...baseline.reached.keys()].sort())
 })
 
@@ -192,6 +199,26 @@ function subsets(items, start) {
     sets.push(items.filter((_, bit) => mask & (1 << bit)))
   }
   return sets
+}
+
+// 允许多条合法路径。按原始规则核对每一步，不能用到达了同名终点代替来源正确。
+function verifyReason(result, goal, expected, rows) {
+  const origins = sourcesFor(result, goal).map(id => result.reached.get(id).state)
+  assert.deepEqual(origins, expected)
+  const path = explain(result, goal)
+  if (!expected.length) return assert.equal(path, null)
+  assert.deepEqual(path.at(-1), goal)
+  const matches = (a, b) => a.symbol === b.symbol && a.member === b.member && a.target === b.target
+  assert(expected.some(seed => matches(seed, path[0])))
+  for (const [i, next] of path.entries()) {
+    if (i === 0) continue
+    const prev = path[i - 1]
+    assert(!path.slice(0, i).some(s => matches(s, next)))
+    assert.equal(prev.target, next.target)
+    assert(rows.some(r => r.from === prev.symbol && r.input === prev.member
+      && r.to === next.symbol && r.output === next.member
+      && (r.target === undefined || r.target === next.target)))
+  }
 }
 
 test('穷举四个状态间的 4096 张有向图 × 15 种非空起点集合', () => {
@@ -207,12 +234,13 @@ test('穷举四个状态间的 4096 张有向图 × 15 种非空起点集合', (
   for (const rows of subsets(candidates, 0)) {
     const out = compile(rows)
     const reversed = compile(rows.toReversed())
-    const single = new Map(states.map(s => [s, new Set(saturate(rows, [s]).map(key))]))
+    const single = new Map(states.map(s => [s, saturate(rows, [s])]))
     for (const seeds of inputs) {
       const result = compare(rows, seeds, out, reversed)
       for (const goal of states) {
-        const expected = seeds.filter(seed => single.get(seed).has(key(goal))).map(key)
-        assert.deepEqual(sourcesFor(result, goal), expected)
+        const expected = seeds.filter(seed => single.get(seed).some(state =>
+          state.symbol === goal.symbol && state.member === goal.member && state.target === goal.target))
+        verifyReason(result, goal, expected, rows)
       }
       count++
     }

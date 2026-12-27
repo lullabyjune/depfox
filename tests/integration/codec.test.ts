@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync } from 'node:fs'
-import { test } from 'node:test'
+import { test, expectValue, expectFailure } from '../contracts/scenario.mjs'
 import { finalize, open, parse, type Snapshot } from '@depfox/core'
 import { replay } from '@depfox/consumer-impact'
 import { build, temporary } from '../helpers.ts'
@@ -14,8 +14,8 @@ function copy() {
 }
 
 function rejectsBoth(input: unknown, reason: RegExp) {
-  assert.throws(() => open(input), reason)
-  assert.throws(() => parse(JSON.stringify(input)), reason)
+  expectFailure('codec.rejection', () => open(input), reason)
+  expectFailure('codec.rejection', () => parse(JSON.stringify(input)), reason)
 }
 
 await test('A5 · a linked value cannot silently lose its origin, use and propagation', () => {
@@ -59,6 +59,12 @@ await test('A5 · positive controls open linked, unresolved and ambiguous module
   assert(wire.links.some((l) => l.status === 'unresolved'))
   assert.doesNotThrow(() => open(wire))
   assert.doesNotThrow(() => parse(barrels))
+  const restored = parse(barrels)
+  expectValue(
+    'codec.positive',
+    [...new Set(restored.snapshot.links.map((link) => link.status))].sort(),
+    ['ambiguous', 'linked', 'unresolved'],
+  )
 })
 
 function rejectDraft(s: Snapshot, reason: RegExp) {
@@ -112,11 +118,13 @@ await test('K04 · a mount cannot claim a separate prop read of the same compone
 await test('K05 · old snapshots and old change files give migration guidance', () => {
   const graph = parse(json)
   const stale = copy()
-  Object.assign(stale.meta, { schemaVersion: 2 })
-  rejectsBoth(stale, /Rebuild.*v3/)
-  for (const version of [{}, { schemaVersion: 2 }])
+  for (const schemaVersion of [2, 3]) {
+    Object.assign(stale.meta, { schemaVersion })
+    rejectsBoth(stale, /Rebuild.*v4/)
+  }
+  for (const version of [{}, { schemaVersion: 2 }, { schemaVersion: 3 }])
     assert.throws(
       () => replay(graph, { ...version, snapshotId: graph.meta.snapshotId }),
-      /regenerate changes.*v3/,
+      /regenerate changes.*v4/,
     )
 })

@@ -1,4 +1,4 @@
-import { test } from 'node:test'
+import { test, expectValue } from '../contracts/scenario.mjs'
 import assert from 'node:assert/strict'
 import { fixture, impact } from './project.mjs'
 
@@ -40,7 +40,7 @@ for (const [form, syntax] of [
         ]
         for (const input of inputs) {
           const hit = impact(g, [input])
-          assert.deepEqual(hit.pages, expected)
+          expectValue('write.propagation', hit.pages, expected)
           assert.equal(hit.status, 'matched')
           assert.deepEqual(hit.paths.map((p) => p.mount.data.path).sort(), expected)
           for (const p of hit.paths) {
@@ -49,7 +49,8 @@ for (const [form, syntax] of [
           }
         }
         const together = impact(g, [inputs[0], { file: 'a.js', name: 'Button' }, inputs[0]])
-        assert.deepEqual(
+        expectValue(
+          'write.propagation',
           together.origins.map((o) => o.pages),
           [expected, ['/home', '/order'], expected],
         )

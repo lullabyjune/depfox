@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { test, expectValue } from '../../../tests/contracts/scenario.mjs'
 import { javascript } from '@depfox/language-javascript'
 import { registration, type Mount } from './registration.ts'
 
@@ -23,7 +23,7 @@ const root = <>
   <Other path="/other" element={<Home/>}/>
   <R path="/home" element={<Home/>}/>
 </>`
-  assert.deepEqual(routes(source), [
+  expectValue('mount.registration', routes(source), [
     {
       at: { file: 'routes.tsx', line: 8, end: 8 },
       path: '/home',
@@ -40,7 +40,7 @@ function App() {
   return <Route path="/home" component={Alias} extra={Alias}/>
 }`
   const [mount] = routes(source)
-  assert.deepEqual(mount?.candidates, [
+  expectValue('mount.registration', mount?.candidates, [
     {
       offset: source.indexOf('Alias}'),
       initializers: [source.lastIndexOf('Page'), source.indexOf('P\n')],
@@ -53,7 +53,8 @@ await test('Conditional branches retain render evidence, excluding the condition
   const [mount] = routes(source)
   assert(mount)
   assert.equal(mount.path, undefined)
-  assert.deepEqual(
+  expectValue(
+    'mount.registration',
     mount.candidates.map((c) => c.offset),
     [source.indexOf('Page'), source.indexOf('Other')],
   )
@@ -65,7 +66,8 @@ await test('A later spread can invalidate the path or the component independentl
     <Route element={<Page/>} {...props} path="/element"/>
     <Route {...props} path="/known" element={<Page/>}/>
   </>`
-  assert.deepEqual(
+  expectValue(
+    'mount.registration',
     routes(source).map((m) => [m.path, m.candidates.length]),
     [
       [undefined, 1],

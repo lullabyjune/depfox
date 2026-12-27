@@ -10,9 +10,11 @@ export { changeSchema } from './schema.ts'
 export { slot } from './links.ts'
 export { precision, finalize, validate } from './validate.ts'
 
+/** 内存对象与离线 JSON 使用同一信任边界。先校验并冻结，再建立只读索引。 */
 export function open(input: unknown): GraphReader {
   return createReader(validate(input))
 }
+/** 从快照恢复查询能力，无需加载适配器、插件或业务源码。 */
 export function parse(json: string): GraphReader {
   return open(JSON.parse(json))
 }

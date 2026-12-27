@@ -24,9 +24,8 @@ export type RangeEntries = Readonly<{
   facts: readonly ReadFact[]
 }>
 
-// The prefix maximum handles overlapping declarations and multiline evidence.
-// Looking up the first possible overlap never walks unrelated files or
-// allocates one index item per covered line.
+// 按起始行排序后，结束行仍可能因嵌套而逆序。前缀最大结束行单调递增，
+// 可二分到第一条可能相交的记录。多行函数只占一个条目，无需逐行展开。
 function fileRanges<T extends Location>(rows: readonly T[]) {
   const files = new Map<string, T[]>()
   for (const row of rows) {
@@ -109,6 +108,8 @@ export function rangeIndex(s: ReadSnapshot) {
   return (file: string, line: number, end = line): RangeEntries => {
     if (!Number.isSafeInteger(line) || !Number.isSafeInteger(end) || line < 1 || end < line)
       throw new RangeError('Invalid line range')
+    // 多行 import 的路径可能单独占一行。改路径会影响整条请求的所有绑定，
+    // 只改一个名称则只命中对应项。区间同时覆盖两者时按原记录去重。
     const changed = sources(file, line, end).map((row) => row.request)
     const exports = Object.freeze([
       ...new Set([

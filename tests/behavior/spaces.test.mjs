@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { test, expectValue } from '../contracts/scenario.mjs'
 import { fixture } from './project.mjs'
 import {
   relaySyntax,
@@ -37,14 +37,15 @@ function verifySpace(relay, entry, use, statement) {
     issues.push(['screen.tsx', 3, 'type-only-value'])
   const renders = use === 'runtime' && entry === 'named' && !noValue
   const expected = renders ? ['/p'] : []
-  assert.deepEqual(hit.pages, expected)
+  expectValue('space.pages', hit.pages, expected)
   assert.deepEqual(
     hit.paths.map((p) => p.mount.data.path),
     expected,
   )
   assert.deepEqual(g.direct(button), renders ? [['screen.tsx', 3, 'Page', 'jsx']] : [])
-  assert.deepEqual(diagnose(hit), issues)
-  assert.equal(hit.status, issues.length ? 'incomplete' : hit.origins[0].status)
+  expectValue('space.diagnostics', diagnose(hit), issues)
+  const state = renders ? 'matched' : 'zero'
+  assert.equal(hit.status, issues.length ? 'incomplete' : state)
   assert.equal(hit.origins[0].status, renders ? 'matched' : 'zero')
   if (!local) return
   const localButton = { file: 'screen.tsx', name: 'Button', mode: 'declaration' }
@@ -77,7 +78,9 @@ for (const [entry, statement] of Object.entries(namespaces)) {
           'screen.tsx': [router, statement, 'const value=' + read, page, mount].join('\n'),
         }).graph()
         const gap = g.hit(button)
-        assert.deepEqual(diagnose(gap), [['screen.tsx', 2, 'unsupported-namespace']])
+        expectValue('unknown.locations', diagnose(gap), [
+          ['screen.tsx', 2, 'unsupported-namespace'],
+        ])
         assert.equal(gap.status, 'incomplete')
         assert.deepEqual(gap.pages, [])
         assert.deepEqual(g.direct(button), [])

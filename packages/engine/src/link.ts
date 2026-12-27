@@ -13,7 +13,8 @@ import {
 } from '@depfox/core'
 import type { LinkedModule, LocalSummary } from '@depfox/core'
 
-// Allocate all table identities at the merge boundary. No adapter order leaks into another file.
+// 局部编号从零开始，合并时按各自表的起始位置重定位。分析插件也能提交
+// 请求，因此 requestBase 与 importBase 必须分别计算。
 export function merge(g: SnapshotDraft, s: LocalSummary): LinkedModule {
   const symbolBase = g.symbols.length
   const importBase = g.imports.length
@@ -67,6 +68,7 @@ export function merge(g: SnapshotDraft, s: LocalSummary): LinkedModule {
   return { file: s.file, failed: s.failed, locals, bindings, references }
 }
 
+/** 相同端点只生成一条传播边。同一行的两次引用仍要保留两条独立证据。 */
 export function linkEdges(graph: SnapshotDraft) {
   const pairs = new Map<string, Edge>()
   for (const ref of graph.references) {
@@ -79,18 +81,27 @@ export function linkEdges(graph: SnapshotDraft) {
   graph.edges = [...pairs.values()]
 }
 
-// Location is structural in the SDK. A ReadSymbol is valid evidence too.
+// SDK 允许直接传入满足 Location 的声明，只保留位置，避免携带旧 ID 等字段。
 function position({ file, line, end }: Location) {
   return { file, line, end }
 }
 
+// link 阶段的草稿仍可写。只冻结引用外层会把动态取值的位置泄漏给插件，
+// 直接冻结原数组又会影响适配器持有的数据。只在插件读取时复制这组证据。
+function readReference(row: SnapshotDraft['references'][number]): ReadReference {
+  if (!row.dynamicReads) return Object.freeze({ ...row }) as ReadReference
+  const dynamicReads = row.dynamicReads.map((site) => Object.freeze({ ...site }))
+  return Object.freeze({ ...row, dynamicReads: Object.freeze(dynamicReads) }) as ReadReference
+}
+
+/** 通过任务内的位置索引找回引用。写操作由引擎分配 ID 并标记实际提交者。 */
 export function linkContexts(g: SnapshotDraft, modules: ReadonlyMap<string, LinkedModule>) {
   const exports = new Map(g.links.map((link) => [slot(link.file, link.name), link.source]))
   return (plugin: string, check: () => void): LinkContext => ({
     reference(file, offset) {
       check()
       const id = modules.get(file)?.references.get(offset)
-      if (id !== undefined) return Object.freeze({ ...g.references[id]! }) as ReadReference
+      if (id !== undefined) return readReference(g.references[id]!)
     },
     declarations(file) {
       check()

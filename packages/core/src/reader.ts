@@ -20,6 +20,11 @@ import type {
 import { exportTargets, slot } from './links.ts'
 import { rangeIndex, type RangeEntries } from './range.ts'
 
+/**
+ * 单份快照上的只读观察接口。references 查谁使用了该声明，uses 查该声明
+ * 使用了谁。直接出现次数看引用记录，传播关系看归并后的出入边及各条规则。
+ * 业务上的命中范围和诊断归属由 Consumer 判定。
+ */
 export type GraphReader = Readonly<{
   snapshot: ReadSnapshot
   meta: ReadSnapshot['meta']
@@ -67,6 +72,7 @@ function append<K, T>(map: Map<K, T[]>, key: K, value: T) {
 }
 
 function lookup<K, T>(map: Map<K, T[]>) {
+  // 数组由多个查询共享，统一冻结后再交给调用方，避免每次查询复制邻接表。
   for (const list of map.values()) Object.freeze(list)
   return (key: K): readonly T[] => map.get(key) ?? empty
 }
@@ -77,6 +83,8 @@ function group<K, T>(rows: readonly T[], key: (row: T) => K) {
   return lookup(map)
 }
 
+// 以公开名称所在的模块为键。两个入口可能最终指向同一声明，但只改其中
+// 一个入口时，仍须能找回经过这一入口的导入者和转发者。
 function linkIndex(s: ReadSnapshot) {
   const links = new Map<string, ReadLink>()
   const incoming = new Map<string, ReadLink[]>()
@@ -125,7 +133,7 @@ function at<T>(rows: readonly T[], kind: string) {
   }
 }
 
-// Keep invalid external table offsets distinguishable from valid empty results.
+// 无效 ID 必须拒绝，不能与「有这个声明，尚无使用者」混为同一种空结果。
 function indexed<K extends number, T>(
   rows: readonly unknown[],
   kind: string,
@@ -139,6 +147,7 @@ function indexed<K extends number, T>(
 }
 
 function handles(s: ReadSnapshot) {
+  // 只有带快照身份的句柄才允许跨调用方传递，裸编号仅在当前表内有意义。
   const symbol = at(s.symbols, 'symbol')
   const { snapshotId } = s.meta
   return {

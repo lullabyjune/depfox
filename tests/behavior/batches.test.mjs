@@ -1,6 +1,37 @@
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { test, expectValue } from '../contracts/scenario.mjs'
 import { fixture, impact } from './project.mjs'
+
+test('B02 · shared evidence is counted once across declaration and export selectors', () => {
+  const file = 'ledger.ts'
+  const graph = fixture({
+    [file]: 'export const load = () => ({ cents: 100 })\nexport const label = () => "USD"',
+    'view.tsx': `import {load, label} from './ledger'
+function Bill({first, last}) {
+  const row = load()
+  return <span>{row[first]} {row[last]} {label()}</span>
+}
+const root = <Route path="/bill" element={<Bill/>}/>`,
+  })
+    .snapshot()
+    .read()
+  const change = { file, name: 'load', mode: 'declaration' }
+  const alias = { ...change, mode: 'export' }
+  const inputs = [change, alias, { file, name: 'label' }, alias]
+  const sites = (issues) => issues.map((d) => [d.file, d.line, d.code])
+  const two = Array.from({ length: 2 }, () => ['view.tsx', 4, 'member-widened'])
+  for (const order of [inputs, inputs.toReversed()]) {
+    const result = impact(graph, order)
+    expectValue('impact.sites', sites(result.widened), two)
+    expectValue('impact.sites', sites(result.diagnostics), two)
+    expectValue(
+      'impact.sites',
+      result.origins.map((o) => [o.input, o.status, sites(o.diagnostics)]),
+      order.map((s) => (s.name === 'load' ? [s, 'incomplete', two] : [s, 'matched', []])),
+    )
+    assert.deepEqual(result.pages, ['/bill'])
+  }
+})
 
 test('B01 · partial convergence, duplicate and unknown inputs retain independent explanations', () => {
   const file = 'screen.tsx'
@@ -32,12 +63,13 @@ test('B01 · partial convergence, duplicate and unknown inputs retain independen
   for (const order of [inputs, [...inputs].reverse()]) {
     const hit = impact(g, order)
     assert.equal(hit.status, 'incomplete')
-    assert.deepEqual(hit.pages, ['/', '/cart'])
+    expectValue('impact.pages', hit.pages, ['/', '/cart'])
     assert.deepEqual(hit.diagnostics.map((d) => d.code).sort(), [
       'outside-snapshot',
       'unknown-symbol',
     ])
-    assert.deepEqual(
+    expectValue(
+      'impact.inputs',
       hit.origins.map((o) => o.input),
       order,
     )

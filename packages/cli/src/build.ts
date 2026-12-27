@@ -1,3 +1,4 @@
+// 构图、扩展和 Git 只从 depfox/build 暴露，保持根入口适用于离线查询。
 export {
   build,
   buildWith,

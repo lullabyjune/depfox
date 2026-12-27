@@ -1,0 +1,5 @@
+{
+  "name": "@ops/recovery",
+  "private": true,
+  "source": "index.ts"
+}

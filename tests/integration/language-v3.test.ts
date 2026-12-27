@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { test } from 'node:test'
+import { test, expectValue } from '../contracts/scenario.mjs'
 import { build, impact, invoke, temporary } from '../helpers.ts'
 
 function project(files: Record<string, string>) {
@@ -57,7 +57,7 @@ for (const [kind, write] of Object.entries(writes)) {
           pages.set('/dashboard', ['Panel', 2])
           if (before || form === 'live') pages.set('/audit', ['Audit', 3])
         }
-        assert.deepEqual(result.pages, [...pages.keys()].sort())
+        expectValue('write.propagation', result.pages, [...pages.keys()].sort())
         assert.deepEqual(
           result.direct.map((r) => [r.file, r.ownerName, r.line, r.usage]),
           [...pages.values()].map(([owner, line]) => ['app.tsx', owner, line, 'jsx']),
@@ -97,7 +97,7 @@ const routes = <>
   })
   const result = impact(snapshot, 'key.ts', 'key')
   assert.equal(result.status, 'matched')
-  assert.deepEqual(result.pages, ['/audit'])
+  expectValue('space.runtime', result.pages, ['/audit'])
   assert.deepEqual(
     result.direct.map((r) => [r.ownerName, r.line, r.usage]),
     [['Audit', 8, 'read']],
@@ -118,7 +118,7 @@ for (const [id, name] of [
     })
     const result = exportImpact(snapshot, 'bridge.js', name)
     assert.equal(result.status, 'matched')
-    assert.deepEqual(result.pages, ['/dashboard'])
+    expectValue('binding.exportUse', result.pages, ['/dashboard'])
     assert.deepEqual(
       result.direct.map((r) => [r.file, r.line, r.local]),
       [['app.tsx', 2, 'Save']],
@@ -145,7 +145,7 @@ for (const [id, right] of [
     const result = exportImpact(snapshot, 'bar.js', 'Save')
     const conflict = id === 'L21'
     assert.equal(result.status, conflict ? 'incomplete' : 'matched')
-    assert.deepEqual(result.pages, conflict ? [] : ['/dashboard'])
+    expectValue('write.capture', result.pages, conflict ? [] : ['/dashboard'])
     assert.deepEqual(
       result.direct.map((r) => [r.file, r.line, r.local]),
       conflict ? [] : [['app.tsx', 2, 'Save']],
@@ -195,7 +195,8 @@ for (const [id, code, message] of gaps) {
     assert.deepEqual(result.direct, [])
     const expected: (string | number)[][] = [['app.ts', 2, 'unsupported', message]]
     if (id === 'L26') expected.push(['app.ts', 2, 'unsupported', 'Destructured top-level binding'])
-    assert.deepEqual(
+    expectValue(
+      'unknown.locations',
       result.diagnostics.map((d) => [d.file, d.line, d.code, d.message]).sort(),
       expected.sort(),
     )
@@ -211,10 +212,14 @@ export const value = data`,
   })
   const result = impact(snapshot, 'app.ts', 'value')
   assert.equal(result.status, 'incomplete')
-  assert.deepEqual(result.diagnostics.map((d) => [d.file, d.line, d.code, d.message]).sort(), [
-    ['app.ts', 1, 'unresolved-request', './data.json'],
-    ['app.ts', 2, 'unsupported', 'Import attributes: type="json"'],
-  ])
+  expectValue(
+    'unknown.locations',
+    result.diagnostics.map((d) => [d.file, d.line, d.code, d.message]).sort(),
+    [
+      ['app.ts', 1, 'unresolved-request', './data.json'],
+      ['app.ts', 2, 'unsupported', 'Import attributes: type="json"'],
+    ],
+  )
 })
 
 await test('L42 · synthetic default cannot be established from a CommonJS module', () => {
@@ -230,7 +235,7 @@ await test('L42 · synthetic default cannot be established from a CommonJS modul
     result.direct.map((r) => [r.file, r.line, r.usage]),
     [['button.cjs', 2, 'read']],
   )
-  assert.deepEqual(result.diagnostics.map((d) => [d.file, d.line, d.code]).sort(), [
+  expectValue('unknown.locations', result.diagnostics.map((d) => [d.file, d.line, d.code]).sort(), [
     ['app.tsx', 1, 'unresolved-import'],
     ['bar.js', 1, 'unresolved-export'],
     ['button.cjs', 1, 'unknown-page'],

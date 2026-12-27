@@ -1,3 +1,4 @@
+import { readCases } from '../tests/contracts/ledger.mjs'
 // A successful test process alone does not prove that every expected case ran.
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, writeFileSync, mkdtempSync, copyFileSync, existsSync } from 'node:fs'
@@ -28,10 +29,11 @@ record('running')
 process.on('exit', (code) => record(code === 0 ? 'passed' : 'failed'))
 const report =
   suite === 'matrix' ? resolve(mkdtempSync(resolve(dir, 'matrix-')), 'cases.json') : undefined
+const observations = mkdtempSync(resolve(dir, suite + '-observations-'))
 const args = ['--test', '--test-reporter=tap', patterns[suite]]
 if (suite !== 'behavior') args.unshift('--import', 'tsx')
 const result = spawnSync(process.execPath, args, {
-  env: { ...process.env, DEPFOX_MATRIX_REPORT: report },
+  env: { ...process.env, DEPFOX_OBSERVATIONS: observations, DEPFOX_MATRIX_REPORT: report },
   encoding: 'utf8',
   maxBuffer: 64 * 1024 * 1024,
 })
@@ -52,4 +54,6 @@ if (
 }
 if (report && !existsSync(report)) throw new Error('Missing matrix execution report')
 verifyCoverage(suite, names)
+const checked = readCases(observations, suite, names)
+writeFileSync(prefix + '.observations.json', JSON.stringify(checked, null, 2))
 if (suite !== 'matrix') writeFileSync(prefix + '.json', JSON.stringify(names, null, 2))

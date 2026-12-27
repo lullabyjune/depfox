@@ -1,3 +1,5 @@
+import { verifyAnswer } from '../contracts/evidence.mjs'
+import { expectValue } from '../contracts/scenario.mjs'
 import assert from 'node:assert/strict'
 import type { Diagnostic, GraphReader, Selector } from '@depfox/core'
 import type { Example, Issue } from '../../samples/esm-matrix/case.ts'
@@ -13,6 +15,24 @@ function source(c: Example) {
   if (c.expected === 'B') return 'b.js'
   if (c.expected === 'C') return 'bar.js'
   return null
+}
+
+// A public name can select a different declaration in the very same file.
+// Derive the declaration from the frozen source forms, never from link tables.
+function declarationName(c: Example) {
+  if (Array.isArray(c.expected)) {
+    const [, name] = c.expected
+    if (name !== 'default') return name
+    if (c.id === 'S27') return 'Button'
+    if (['N08', 'N09', 'N10'].includes(c.id)) return 'default'
+    return 'Main'
+  }
+  if (c.expected === 'C') return 'Save'
+  if (!c.id.startsWith('I-')) return c.expected
+  const form = c.id.split('-')[1]!
+  if (['fn', 'variable'].includes(form)) return 'Save'
+  if (['anonClass', 'anonFn', 'expression'].includes(form)) return 'default'
+  return 'A'
 }
 
 function address(c: Example) {
@@ -101,7 +121,7 @@ export function observe(g: GraphReader, c: Example) {
       path[1]?.via?.line,
     ]),
   }
-  return { pick, hit, uses, actual }
+  return { pick, hit, uses, page, actual }
 }
 
 function checkPath(g: GraphReader, { hit, uses, pick }: ReturnType<typeof observe>) {
@@ -146,7 +166,27 @@ export function verify(
   snapshot: string,
   result: ReturnType<typeof observe>,
 ) {
-  const { hit, pick, uses } = result
+  const { hit, pick, uses, page } = result
+  const file = source(c)
+  const identity = file ? [[c.id + '/' + file, declarationName(c)]] : []
+  const ids = hit.origins[0]!.ids
+  expectValue(
+    'esm.identity',
+    ids.map((id) => [g.symbol(id).file, g.symbol(id).name]),
+    identity,
+  )
+  verifyAnswer(g.snapshot, hit, [pick])
+  verifyAnswer(g.snapshot, uses, [pick])
+  verifyAnswer(g.snapshot, page)
+  assert.deepEqual(
+    page.mounts.map((m) => [m.data.path, g.symbol(m.symbol).file, g.symbol(m.symbol).name, m.line]),
+    [[address(c).page, address(c).file, 'Page', address(c).mount]],
+  )
+  if (file && c.tag) {
+    assert.equal(page.direct[0]!.id, uses.direct[0]!.id)
+    assert.equal(page.direct[0]!.source, ids[0])
+    assert.equal(hit.paths[0]!.root, ids[0])
+  }
   assert.equal(hit.origins.length, 1)
   assert.equal(uses.origins.length, 1)
   assert.deepEqual(hit.origins[0]!.input, pick)

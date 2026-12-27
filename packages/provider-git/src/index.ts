@@ -1,8 +1,9 @@
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import type { Changes, GraphReader } from '@depfox/core'
-import type { Provider } from '@depfox/core'
+import { SCHEMA_VERSION, type Changes, type GraphReader, type Provider } from '@depfox/core'
 
+// 路径来自仓库，可能含有方括号等 Git 通配符。传独立参数并按字面路径匹配，
+// 可以确保读取的差异只属于当前文件。分析过程也不需要触发业务的 fsmonitor。
 function git(root: string, ...args: string[]) {
   return execFileSync(
     'git',
@@ -20,6 +21,7 @@ function commit(root: string, ref: string) {
   return git(root, 'rev-parse', '--verify', '--end-of-options', ref + '^{commit}').trim()
 }
 
+// 没有可验证的提交时仍允许构图。只有基于提交的 diff 需要拒绝空版本。
 function cleanRevision(root: string) {
   try {
     if (git(root, 'rev-parse', '--show-prefix').trim()) return null
@@ -30,8 +32,11 @@ function cleanRevision(root: string) {
   }
 }
 
-// Verify the actual bytes read, including ignored inputs and workspace manifests.
-// Git can materialize LF blobs as CRLF on Windows. Other checkout filters are not trusted.
+/**
+ * 把快照绑定到构图期间实际读到的内容。工作树干净仍可能包含被忽略的源码或清单，
+ * 因此逐个核对提交里的 blob，并在结束时检查 HEAD 是否在扫描期间切换过。
+ * Windows 检出可能将 LF 转为 CRLF，只额外接受这一种换行转换。
+ */
 export function gitRevision(root: string) {
   const head = cleanRevision(root)
   const ids = new Map<string, string>()
@@ -67,20 +72,20 @@ function defaultBase(root: string) {
     'refs/remotes/origin/HEAD',
   ).trim()
   if (upstream) return upstream
-  const branches = git(
-    root,
-    'for-each-ref',
-    '--format=%(refname)',
-    'refs/heads/main',
-    'refs/heads/master',
-  )
+  // for-each-ref 也匹配子路径。把 main/topic 当作 main 会把整个分支的修改漏掉。
+  const defaults = ['refs/heads/main', 'refs/heads/master']
+  const branches = git(root, 'for-each-ref', '--format=%(refname)', ...defaults)
     .trim()
     .split('\n')
-    .filter(Boolean)
+    .filter((branch) => defaults.includes(branch))
   if (branches.length !== 1) throw new Error('Cannot identify default branch. Specify --base')
   return branches[0]!
 }
 
+/**
+ * 把统一差异中的起点和行数转成两侧各自的闭区间。省略行数代表一行，
+ * 显式 0 则保留空区间（end < line），避免纯删除被归到下一条声明。
+ */
 export function hunks(diff: string) {
   const ranges = []
   for (const match of diff.matchAll(/^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/gm)) {
@@ -97,6 +102,7 @@ export function hunks(diff: string) {
 
 export type Range = ReturnType<typeof hunks>[number]
 export type GitInput = { base?: string | undefined; head?: string | undefined }
+/** 由语言适配器判断旧侧声明是否存活。Git 只提供共同祖先的原文和变更区间。 */
 export interface Locator {
   accepts(file: string): boolean
   previous(graph: GraphReader, changes: Changes, file: string, code: string, ranges: Range[]): void
@@ -117,6 +123,9 @@ function changedFile(
     '--no-textconv',
     '--no-color',
     '-U0',
+    // -U0 只消除首尾上下文。仓库的 diff.interHunkContext 仍可能合并两段修改，
+    // 把中间未改动的声明算成第三个变更起点。
+    '--inter-hunk-context=0',
     mergeBase,
     head,
     '--',
@@ -132,10 +141,11 @@ function changedFile(
       code: 'unknown-diff',
       message: 'No textual hunks',
     })
-  const deleted = ranges.filter((r) => r.oldLine <= r.oldEnd)
-  if (!deleted.length) return
+  // 替换也会移除旧侧内容，例如同一行把旧导出改成另一个名字。
+  const oldRanges = ranges.filter((r) => r.oldLine <= r.oldEnd)
+  if (!oldRanges.length) return
   const oldCode = git(root, 'show', mergeBase + ':' + file)
-  locator.previous(g, changes, file, oldCode, deleted)
+  locator.previous(g, changes, file, oldCode, oldRanges)
 }
 
 function changesSince(
@@ -149,9 +159,10 @@ function changesSince(
   if (g.snapshot.meta.revision !== head)
     throw new Error('Snapshot revision mismatch. Build at a clean Git root for the specified head')
   const base = commit(root, baseRef ?? defaultBase(root))
+  // 基线分支在分叉后新增的提交不属于本次回归范围。
   const mergeBase = git(root, 'merge-base', base, head).trim()
   const changes: Changes = {
-    schemaVersion: 3,
+    schemaVersion: SCHEMA_VERSION,
     snapshotId: g.snapshot.meta.snapshotId,
     base,
     mergeBase,
@@ -160,6 +171,7 @@ function changesSince(
     selectors: [],
     diagnostics: [],
   }
+  // 用 NUL 分隔才能保留制表符、换行和非 ASCII 路径。重命名有两个路径字段。
   const fields = git(root, 'diff', '--name-status', '-z', '--find-renames', mergeBase, head).split(
     '\0',
   )
@@ -168,6 +180,7 @@ function changesSince(
     const file = fields[i++]!
     if (kind.startsWith('R')) {
       const next = fields[i++]!
+      // 当前快照没有旧路径下的消费者。明确留下缺口，不能把改名当作零影响。
       if (isSource(file) || isSource(next))
         changes.diagnostics.push({
           file,
@@ -192,6 +205,7 @@ function changesSince(
   }
   return changes
 }
+/** 将一次已提交的分支差异归一化。生成的 Changes 可随快照离线重放。 */
 export function gitProvider(root: string, locator: Locator): Provider<GitInput> {
   return {
     provide(graph, input) {

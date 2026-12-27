@@ -29,6 +29,8 @@ function invoke<T>(id: string, stage: string, run: () => T): T {
   }
 }
 
+// 冻结对象只能阻止改写方法。插件仍能保存方法引用，所以每次调用还要检查
+// 授权是否过期。回调异常退出也不能让后续阶段继续使用这次授权。
 function scoped<T>(run: (check: () => void) => T): T {
   let active = true
   try {
@@ -46,6 +48,7 @@ export type PluginSelection<Event> =
       available: readonly Registration<Plugin<Event>>[]
       enabled: readonly string[]
     }
+/** 注册表与订阅表都归本次构图所有。仅实例化启用的插件，按启用顺序分发事件。 */
 export class TaskPlugins<Event> {
   private readonly registry = new Registry<Plugin<Event>>('plugin')
   private readonly hooks: { [K in keyof Hooks<Event>]: Entry<Hooks<Event>[K]>[] } = {
@@ -148,12 +151,15 @@ export class TaskPlugins<Event> {
             graph.diagnostics.push({ ...issue, file })
           },
         }
+        // 各订阅者共享一次提取，各自收到独立数据，避免前一个插件影响后一个。
         invoke(id, 'analyze ' + file, () => handle(structuredClone(event), Object.freeze(api)))
       })
     }
   }
 
   resolve(file: string, specifier: string): Resolution {
+    // rewrite 交给下一个订阅者继续处理。target 和 block 直接结束改写，
+    // 指定 target 也必须再由项目解析器检查范围。
     let current = specifier
     for (const { id, handle } of this.hooks.resolve) {
       const result = invoke(id, 'resolve ' + file, () =>
@@ -173,6 +179,7 @@ export class TaskPlugins<Event> {
   }
 
   ready(open: () => GraphReader) {
+    // 没有观察者的纯构图任务无需建立查询索引。
     if (!this.hooks.graphReady.length) return
     const graph = open()
     for (const { id, handle } of this.hooks.graphReady)
@@ -180,6 +187,7 @@ export class TaskPlugins<Event> {
   }
 
   dispose(error?: unknown) {
+    // 先撤销回调持有的资源，再销毁工厂实例，保留原始异常与所有清理异常。
     const callbacks = this.hooks.dispose.reverse().map(
       ({ id, handle }) =>
         () =>

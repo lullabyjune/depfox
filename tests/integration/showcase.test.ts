@@ -1,4 +1,4 @@
-import { test } from 'node:test'
+import { test, expectValue } from '../contracts/scenario.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { analyzeCommerce, button, location } from '../../scripts/demo/commerce.ts'
@@ -11,7 +11,7 @@ await test('Fox Market · one offline snapshot distinguishes rates, exports and 
   for (const result of [shipping, implementation, publicEntry, uses, checkout]) {
     assert.equal(result.snapshotId, discount.snapshotId)
   }
-  assert.deepEqual(discount.pages, ['/cart', '/checkout', '/orders', '/promotion'])
+  expectValue('offline.showcase', discount.pages, ['/cart', '/checkout', '/orders', '/promotion'])
   assert.deepEqual(shipping.pages, ['/shipping'])
   const order = discount.paths.find((p) => p.mount.data.path === '/orders')
   assert.deepEqual(
@@ -20,7 +20,7 @@ await test('Fox Market · one offline snapshot distinguishes rates, exports and 
   )
   assert.equal(order?.path[1]?.via?.line, 5)
   assert.deepEqual(implementation.pages, ['/checkout', '/refund'])
-  assert.deepEqual(publicEntry.pages, ['/checkout'])
+  expectValue('range.export', publicEntry.pages, ['/checkout'])
   assert.deepEqual(
     uses.direct.map((r) => [location(r), r.local, r.usage]),
     [
@@ -33,7 +33,8 @@ await test('Fox Market · one offline snapshot distinguishes rates, exports and 
     ['PayNow'],
   )
   assert.deepEqual(uses.bindings.filter((b) => !b.used).map(location), ['apps/merchant/app.tsx:3'])
-  assert.deepEqual(
+  expectValue(
+    'components.target',
     checkout.direct.map((r) => [r.local, r.component?.name, r.line]),
     [
       ['OrderTotal', 'OrderTotal', 12],
@@ -52,8 +53,9 @@ await test('Fox Market · a missing payment entry leaves the refund path incompl
   replace(root, 'packages/payments/package.json', './index.ts', './missing.ts')
   const hit = impact(build(root).file, button, 'PaymentButton')
   assert.equal(hit.status, 'incomplete')
-  assert.deepEqual(hit.pages, ['/refund'])
-  assert.deepEqual(
+  expectValue('resolve.package', hit.pages, ['/refund'])
+  expectValue(
+    'diagnostic.sites',
     hit.diagnostics.map((d) => [d.code, d.message, location(d)]),
     [
       ['unresolved-request', '@market/payments', 'apps/merchant/app.tsx:3'],

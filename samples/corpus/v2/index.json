@@ -1,0 +1,34 @@
+{
+  "positive-corpus": {
+    "files": 1348,
+    "sha256": "4be6178defa20a599aa8ce60498622bc0d6f4cd4ffe89425ba01f8abc969c6c6"
+  },
+  "semantic": {
+    "files": 634,
+    "sha256": "1a17d06dac06a913f98712088c37886294551f8e053efbfca8f5abe172b73175"
+  },
+  "mesh": {
+    "files": 1274,
+    "sha256": "14554035e44daed85400efbfd56510d5f5a5c63aa4669f00f9dc3f344f942150"
+  },
+  "boundary": {
+    "files": 29,
+    "sha256": "fef4b5c07f58652e0e1a6e6fe66675d503bbaa36d17874f07b984f254e2ea6e8"
+  },
+  "git-fixtures": {
+    "files": 10,
+    "sha256": "8b93d4382a448586f9deeebc96c2865ad14bd532b2cd1d725f4f02cfc576df3b"
+  },
+  "mesh-patches": {
+    "files": 4,
+    "sha256": "649bd52c2cd15ea7e3e9d4ccdf9c7b17ca74e4834a9d56e057aa2619813a7be8"
+  },
+  "esm": {
+    "files": 22248,
+    "sha256": "cb4fb2f965a2eb7683d48335076f6d1f6c5db0fdfbd61b7db12996c3abf849cf"
+  },
+  "graph": {
+    "files": 1,
+    "sha256": "2b1550996ed81cfd083605816655b1a5ebea34c8ffe177b4cffd8cb8885a6052"
+  }
+}

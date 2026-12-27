@@ -33,12 +33,35 @@ export function args(argv: string[]) {
     },
   })
   if (positionals.length > 1) throw new Error(help)
-  return { command: positionals[0], ...values }
+  const input = { command: positionals[0], ...values }
+  if (input.command && !input.help) checkSource(input)
+  return input
 }
+
+// 命令选定输入来源后，不允许静默丢弃另一份查询条件。尤其是 diff 和离线重放，
+// 两者都使用 Impact，但前者读取 Git，后者只能读取已有变更文件。
+function checkSource(input: ReturnType<typeof args>) {
+  const selection = [input.file, input.symbol, input.export, input.declaration, input.line]
+  const selected = selection.some((value) => value !== undefined)
+  if (input.page !== undefined) {
+    if (input.command !== 'components') throw new Error('--page requires components')
+    if (selected) throw new Error('Choose a page or a selector')
+    required(input.page, 'page')
+  }
+  if (input.changes !== undefined) {
+    if (input.command !== 'impact') throw new Error('--changes requires impact')
+    if (selected) throw new Error('Choose changes or a selector')
+    required(input.changes, 'changes')
+  }
+  if (selected && (input.command === 'diff' || input.command === 'build'))
+    throw new Error('Unexpected selector for ' + input.command)
+}
+
 export function required(value: string | undefined, key: string) {
   if (!value) throw new Error('Missing --' + key)
   return value
 }
+/** CLI 接受两种路径分隔符。快照按根目录相对路径和从 1 开始的闭区间索引。 */
 export function selector(input: ReturnType<typeof args>): Selector {
   const file = posix.normalize(required(input.file, 'file').replaceAll('\\', '/'))
   if (
@@ -50,7 +73,7 @@ export function selector(input: ReturnType<typeof args>): Selector {
   if (input.export !== undefined) return { file, name: input.export, mode: 'export' }
   if (input.declaration) return { file, name: input.declaration, mode: 'declaration' }
   if (input.symbol) return { file, name: input.symbol }
-  if (input.symbol || !input.line || !/^\d+(-\d+)?$/.test(input.line))
+  if (!input.line || !/^\d+(-\d+)?$/.test(input.line))
     throw new Error('Specify --symbol or --line N[-M]')
   const parts = input.line.split('-')
   const line = Number(parts[0])

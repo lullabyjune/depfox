@@ -37,8 +37,11 @@ function diagnostic(
   graph.diagnostics.push({ file, line, end, code, message })
 }
 
-// A single dependency graph of export slots handles cycles and diamonds. Stars
-// transmit known names outwards, then each requested name looks up its origins.
+/**
+ * 每个文件的每个公开名称对应一个槽。先沿星号转发收集可见名称，再把显式转发
+ * 接到来源槽上。多个出口抵达同一声明可以汇合，不同来源或不同默认捕获会产生歧义。
+ * 保留转发步骤，便于离线区分修改某个出口与修改底层实现。
+ */
 class Exports {
   private readonly slots = new Map<string, Slot>()
   private readonly explicit = new Map<string, ExportId>()
@@ -151,6 +154,7 @@ class Exports {
     this.request(target, imported).dependents.add(item)
   }
 
+  // 槽只能新增来源、变为歧义或证据不足。仅在信息变化时重新入队，星号环也会收敛。
   private propagate(queue: Slot[]) {
     for (const item of queue) {
       for (const next of item.dependents) {
@@ -197,6 +201,7 @@ class Exports {
   }
 }
 
+/** 先求解公共出口，随后一次性回填导入与使用点，查询时无需再次遍历模块。 */
 export function link(graph: LinkInput, modules: ReadonlyMap<string, LinkedModule>) {
   const links = new Exports(graph, modules).solve()
   for (const binding of graph.imports) {

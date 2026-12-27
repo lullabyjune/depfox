@@ -1,5 +1,6 @@
 import type { ReadSnapshot, ReadExportEntry, ReadLink, ReadBinding } from './model.ts'
 
+/** 两个字段都可能含有分隔符，使用有序二元组标识模块内的一个名称。 */
 export function slot(file: string, name: string) {
   return JSON.stringify([file, name])
 }
@@ -7,8 +8,8 @@ export function check(valid: unknown, what: string): asserts valid {
   if (!valid) throw new Error('Invalid snapshot: ' + what)
 }
 
-// Both validation and reverse lookups must distinguish an imported alias
-// re-exported locally from a declaration defined here.
+// 本地导出的名字也可能是导入别名。校验和反向索引必须跟随同一条请求，
+// 否则 import { A as B } 后的 export { B } 会被误认为本地声明。
 export function exportTargets(s: ReadSnapshot) {
   const values = new Map<string, ReadBinding>()
   for (const binding of s.imports) {
@@ -82,8 +83,8 @@ function checkBindings(s: ReadSnapshot, links: Map<string, ReadLink>) {
   }
 }
 
-// A closed cycle that claims an unrelated symbol is not sufficient proof.
-// Propagate a single bit from grounded local declarations, never entire paths.
+// 环内各步声称指向同一声明，仍不能证明存在到该声明的出口。先核对每一步，
+// 再从有本地声明的出口反向传播「已证实」标记，无需枚举所有转发路径。
 function checkProvenance(s: ReadSnapshot, links: Map<string, ReadLink>) {
   const next = exportTargets(s)
   const dependents = new Map<ReadLink, ReadLink[]>()
@@ -115,6 +116,7 @@ function checkProvenance(s: ReadSnapshot, links: Map<string, ReadLink>) {
       grounded.add(link)
     }
   }
+  // Set 遍历会继续访问新加入的元素，因此兼作工作队列和已访问集合。
   for (const link of grounded) {
     for (const dependent of dependents.get(link) ?? []) grounded.add(dependent)
   }

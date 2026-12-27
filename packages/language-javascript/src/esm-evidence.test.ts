@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { test, expectValue } from '../../../tests/contracts/scenario.mjs'
 import type { LinkInput } from '@depfox/core'
 import { javascript } from './index.ts'
 
@@ -16,7 +16,7 @@ await test('Erased default exports have no value capture or runtime read', () =>
   ]) {
     const s = extract('export default Shape\n' + declaration)
     assert.deepEqual(s.diagnostics, [])
-    assert.deepEqual(s.references, [])
+    expectValue('space.noRuntime', s.references, [])
     assert.deepEqual(
       s.exports.map((e) => [e.name, e.local, e.space, e.form]),
       [['default', 'Shape', 'type', 'alias']],
@@ -47,7 +47,8 @@ Button = () => 2`)
     }
     javascript.link(input, new Map([[file, mod]]))
     assert.deepEqual(s.diagnostics, [])
-    assert.deepEqual(
+    expectValue(
+      'write.capture',
       input.links.map((link) => [link.name, link.source, link.capture]),
       [
         ['Live', source, undefined],
@@ -65,7 +66,8 @@ declare class Header { [key](): void }
 abstract class HeaderBase { abstract [key]: string }; class Render { [key]() {} }
 const value = { [key]: 1 } satisfies { [key]: number }`)
   assert.deepEqual(s.diagnostics, [])
-  assert.deepEqual(
+  expectValue(
+    'space.runtime',
     s.references.map((r) => [r.local, r.line, r.usage]),
     [
       ['key', 2, 'type'],
@@ -90,10 +92,14 @@ if (flag) {
 }
 if (false) Button = 2
 function deferred() { Button = 3 }`)
-  assert.deepEqual(s.anchors.map((a) => [s.symbols[a.symbol]?.name, a.line, a.end]).sort(), [
-    ['Button', 4, 4],
-    ['Button', 5, 6],
-  ])
+  expectValue(
+    'write.range',
+    s.anchors.map((a) => [s.symbols[a.symbol]?.name, a.line, a.end]).sort(),
+    [
+      ['Button', 4, 4],
+      ['Button', 5, 6],
+    ],
+  )
   assert.deepEqual(
     s.references.map((r) => [r.local, r.line, s.symbols[r.owner]?.name]),
     [
@@ -126,7 +132,8 @@ export {
       [7, 9, 9, 9],
     ],
   )
-  assert.deepEqual(
+  expectValue(
+    'binding.entries',
     s.imports.map((b) => [b.local, b.imported, !!b.namespace, b.line]),
     [
       ['Star', '*', false, 2],
@@ -134,7 +141,8 @@ export {
       ['Namespace', '*', true, 5],
     ],
   )
-  assert.deepEqual(
+  expectValue(
+    'binding.entries',
     s.exports.map((e) => [e.name, e.local ?? e.imported, !!e.star, e.line]),
     [
       ['*', 'Star', false, 6],
@@ -155,7 +163,8 @@ function local(module, exports, require) {
 const lazy = () => import('./lib')`)
   assert.deepEqual(s.requests, [])
   assert.deepEqual(s.exports, [])
-  assert.deepEqual(
+  expectValue(
+    'unknown.locations',
     s.diagnostics.map((d) => [d.code, d.message, d.line]),
     [
       ['unsupported', 'CommonJS export', 1],

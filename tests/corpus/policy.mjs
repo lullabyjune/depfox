@@ -1,0 +1,86 @@
+// Reviewed M1 scope, independent of the case-to-capability assignment.
+// A scoped or diagnostic contract must never be reported as full support.
+export const scope = {
+  supported: [
+    'diagnostics.complete',
+    'language.binding',
+    'esm.forward',
+    'esm.broken',
+    'selection.ranges',
+    'scope.mixed',
+    'components.direct',
+    'refs.origins',
+    'impact.attribution',
+    'impact.evidence',
+    'core.occurrences',
+    'core.codec',
+    'engine.lifecycle',
+    'offline.consumer',
+    'provider.replay',
+    'engineering.style',
+  ],
+  limited: [
+    'language.spaces',
+    'selection.write',
+    'resolve.workspace',
+    'routes.mount',
+    'impact.precision',
+    'engine.adapter',
+    'extension.fact',
+    'git.history',
+  ],
+  diagnostic: ['language.unknown'],
+  external: ['external.holdout', 'external.platform', 'external.release', 'external.performance'],
+}
+
+export const observations = {
+  overlap: 5,
+  graph: 4096 * (4 + 6 + 1),
+  'positive-corpus': 192 * 9 + 2,
+  semantic: 272 * 7 + 2,
+  mesh: 1200 * 2 + 48 * 2 + 1,
+  boundary: 12 * 3 + 3,
+  scope: 200 + 5 + 2,
+  git: 5 + 3,
+}
+
+// The association matters: detecting an unrelated failure does not establish
+// sensitivity to the error covered by a given capability.
+export const faults = {
+  'selection.ranges': ['range.end'],
+  'selection.write': ['write.live'],
+  'language.spaces': ['space.value'],
+  'scope.mixed': ['scope.zero'],
+  'extension.fact': ['fact.version'],
+  'offline.consumer': ['offline.table'],
+  'diagnostics.complete': ['diagnostic.parse'],
+  'esm.broken': ['star.missing'],
+  'resolve.workspace': ['resolve.excluded'],
+  'engineering.style': ['style.branch'],
+  'language.binding': ['fixture.shadow', 'binding.shadow'],
+  'esm.forward': ['star.drop', 'esm.sibling'],
+  'language.unknown': ['namespace.silent'],
+  'routes.mount': ['components.first'],
+  'components.direct': ['components.merge', 'components.owner', 'components.empty'],
+  'refs.origins': ['refs.first', 'refs.repeat'],
+  'impact.attribution': ['origins.union'],
+  'impact.evidence': [
+    'impact.truncate',
+    'fixture.call',
+    'impact.line',
+    'impact.mount',
+    'impact.firstPath',
+  ],
+  'impact.precision': [
+    'precision.hidden',
+    'precision.lostReturn',
+    'precision.wrongLine',
+    'precision.repeatedEvidence',
+  ],
+  'core.occurrences': ['reader.handle'],
+  'core.codec': ['codec.identity'],
+  'engine.adapter': ['adapter.twice'],
+  'engine.lifecycle': ['lifecycle.first'],
+  'git.history': ['git.base'],
+  'provider.replay': ['replay.revision'],
+}

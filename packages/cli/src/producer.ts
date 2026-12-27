@@ -6,6 +6,7 @@ import { history } from './history.ts'
 import type { GraphReader } from '@depfox/core'
 import { provide } from './index.ts'
 
+/** Git 负责计算差异，语言适配器补充旧侧归属。输出中保留无法恢复的历史关系。 */
 export function changesSince(root: string, graph: GraphReader, base?: string, head?: string) {
   return provide<GitInput>(
     graph,
@@ -21,6 +22,7 @@ export function changesSince(root: string, graph: GraphReader, base?: string, he
   )
 }
 
+/** 仅在显式构图时加载。分开测量引擎和快照序列化、写盘的成本。 */
 export function produce(root: string, out: string, roots: string[] | undefined) {
   const start = performance.now()
   const { snapshot, parseMs, linkMs } = build(root, roots, gitRevision(root))

@@ -1,4 +1,4 @@
-import { test } from 'node:test'
+import { test, expectValue } from '../contracts/scenario.mjs'
 import assert from 'node:assert/strict'
 import { fixture } from './project.mjs'
 import { project } from '../../samples/esm-edits/branches.mjs'
@@ -41,10 +41,10 @@ for (const mode of Object.keys(expected)) {
         () => {
           graph ??= fixture(project(mode, format)).graph()
           const hit = graph.hit({ file: 'bridge.js', line, end })
-          assert.deepEqual(hit.pages, pages)
+          expectValue('range.changed', hit.pages, pages)
           assert.deepEqual(hit.origins[0].pages, pages)
           const mounted = hit.paths.map((path) => path.mount.data.path)
-          assert.deepEqual([...new Set(mounted)].sort(), pages)
+          expectValue('range.changedPath', [...new Set(mounted)].sort(), pages)
           assert.deepEqual(hit.diagnostics, [])
           assert.equal(hit.status, pages.length ? 'matched' : 'zero')
           for (const explanation of hit.paths) {

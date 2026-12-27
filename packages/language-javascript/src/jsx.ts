@@ -22,6 +22,7 @@ function describeValue(path: NodePath, value: t.Node | null | undefined): Attrib
   return info
 }
 
+// 属性按书写顺序覆盖。展开可能替换前面的值，后续显式赋值则恢复确定性。
 function describeAttributes(path: NodePath<t.JSXOpeningElement>) {
   const attributes = new Map<string, Attribute>()
   const uncertain = new Set<string>()
@@ -58,6 +59,7 @@ function provenance(
   return { origin: 'import', imported: imported.imported, specifier }
 }
 
+/** 向插件传递静态标签与词法来源。标签是否构成页面入口由对应插件判断。 */
 export function analyzeTag(
   mod: Module,
   path: NodePath<t.JSXOpeningElement>,

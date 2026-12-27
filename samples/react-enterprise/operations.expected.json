@@ -1,0 +1,883 @@
+{
+  "routes": {
+    "/refund/quote": "RefundQuotePage",
+    "/refund/pickup": "PickupPage",
+    "/refund/case": "CasePage",
+    "/refund/receipt": "ReceiptPage",
+    "/refund/help": "HelpPage",
+    "/ops/queue": "QueuePage",
+    "/ops/dispatch": "DispatchPage",
+    "/ops/review": "ProtectedReview",
+    "/ops/batch": "RefundBatchPage",
+    "/ops/archive": "ArchivePage",
+    "/finance/reconcile": "ReconcilePage",
+    "/finance/carriers": "CarrierPage",
+    "/finance/tax": "TaxPage",
+    "/finance/escalations": "EscalationPage",
+    "/finance/history": "DisputeLogPage",
+    "/ledger/refund": "RefundVariance",
+    "/ledger/reserve": "RebateProvision",
+    "/ledger/carrier": "LandedCost",
+    "/ledger/chargeback": "ChargebackExposure"
+  },
+  "queries": {
+    "refundPrincipal": {
+      "file": "packages/recovery/refund.ts",
+      "name": "refundPrincipal",
+      "pages": [
+        "/finance/escalations",
+        "/finance/reconcile",
+        "/finance/tax",
+        "/ops/batch",
+        "/ops/queue",
+        "/ops/review",
+        "/refund/case",
+        "/refund/quote",
+        "/refund/receipt"
+      ],
+      "reason": "退款本金供估算、历史收据、批量退款、税务抵扣单独使用；其余五个页面同时展示运费及退款。",
+      "uses": [
+        {
+          "file": "apps/customer/aftercare.tsx",
+          "owner": "RefundQuotePage",
+          "line": 12,
+          "usage": "call"
+        },
+        {
+          "file": "apps/customer/aftercare.tsx",
+          "owner": "ReceiptPage",
+          "line": 42,
+          "usage": "call"
+        },
+        {
+          "file": "packages/carriage/pickup.ts",
+          "owner": "coveredPickup",
+          "line": 12,
+          "usage": "call"
+        },
+        {
+          "file": "packages/recovery/refund.ts",
+          "owner": "reserveBatch",
+          "line": 19,
+          "usage": "call"
+        },
+        {
+          "file": "packages/recovery/refund.ts",
+          "owner": "taxCredit",
+          "line": 23,
+          "usage": "call"
+        },
+        {
+          "file": "packages/reviewdesk/budget.ts",
+          "owner": "claimBudget",
+          "line": 5,
+          "usage": "call"
+        }
+      ],
+      "bindings": [
+        {
+          "file": "apps/customer/aftercare.tsx",
+          "local": "refund",
+          "imported": "refundPrincipal",
+          "used": true,
+          "line": 4
+        },
+        {
+          "file": "apps/customer/aftercare.tsx",
+          "local": "creditNoteAmount",
+          "imported": "creditNoteAmount",
+          "used": true,
+          "line": 6
+        }
+      ],
+      "forwards": [
+        {
+          "file": "packages/legacy-returns/pricing.ts",
+          "name": "creditNoteAmount",
+          "line": 1
+        }
+      ]
+    },
+    "returnFreight": {
+      "file": "packages/carriage/pickup.ts",
+      "name": "returnFreight",
+      "pages": [
+        "/finance/carriers",
+        "/finance/escalations",
+        "/finance/reconcile",
+        "/ops/dispatch",
+        "/ops/queue",
+        "/ops/review",
+        "/refund/case",
+        "/refund/pickup"
+      ],
+      "reason": "取件报价、调度、承运商核算只读取运费。联合处理的五个页面还需核销退货运费。",
+      "uses": [
+        {
+          "file": "apps/customer/aftercare.tsx",
+          "owner": "PickupPage",
+          "line": 23,
+          "usage": "call"
+        },
+        {
+          "file": "apps/merchant/operations.tsx",
+          "owner": "DispatchPage",
+          "line": 18,
+          "usage": "call"
+        },
+        {
+          "file": "apps/admin/reconciliation.tsx",
+          "owner": "CarrierPage",
+          "line": 25,
+          "usage": "call"
+        },
+        {
+          "file": "packages/carriage/pickup.ts",
+          "owner": "coveredPickup",
+          "line": 14,
+          "usage": "call"
+        },
+        {
+          "file": "packages/reviewdesk/budget.ts",
+          "owner": "claimBudget",
+          "line": 6,
+          "usage": "call"
+        }
+      ]
+    },
+    "claimBudget": {
+      "file": "packages/reviewdesk/budget.ts",
+      "name": "claimBudget",
+      "pages": [
+        "/finance/escalations",
+        "/finance/reconcile",
+        "/ops/queue",
+        "/ops/review",
+        "/refund/case"
+      ],
+      "reason": "客户工单、商户队列与复核、财务对账与升级共用赔付预算，不扩大到仅看单项金额的页面。",
+      "uses": [
+        {
+          "file": "packages/reviewdesk/hooks.ts",
+          "owner": "useClaimLedger",
+          "line": 10,
+          "usage": "call"
+        },
+        {
+          "file": "apps/merchant/operations.tsx",
+          "owner": "QueuePage",
+          "line": 12,
+          "usage": "call"
+        },
+        {
+          "file": "apps/admin/reconciliation.tsx",
+          "owner": "ReconcilePage",
+          "line": 10,
+          "usage": "call"
+        },
+        {
+          "file": "apps/admin/reconciliation.tsx",
+          "owner": "EscalationPage",
+          "line": 37,
+          "usage": "call"
+        }
+      ]
+    },
+    "coveredPickup": {
+      "file": "packages/carriage/pickup.ts",
+      "name": "coveredPickup",
+      "pages": [
+        "/finance/escalations",
+        "/finance/reconcile",
+        "/ops/queue",
+        "/ops/review",
+        "/refund/case"
+      ],
+      "reason": "赔付预算额外扣除可承担的取件费，单独运费查询不走此分支。",
+      "uses": [
+        {
+          "file": "packages/reviewdesk/budget.ts",
+          "owner": "claimBudget",
+          "line": 7,
+          "usage": "call"
+        }
+      ]
+    },
+    "reserveBatch": {
+      "file": "packages/recovery/refund.ts",
+      "name": "reserveBatch",
+      "pages": [
+        "/ops/batch"
+      ],
+      "reason": "批量预提只用于商户批次，不改变同模块里的退款本金。",
+      "uses": [
+        {
+          "file": "apps/merchant/operations.tsx",
+          "owner": "RefundBatchPage",
+          "line": 51,
+          "usage": "call"
+        }
+      ]
+    },
+    "taxCredit": {
+      "file": "packages/recovery/refund.ts",
+      "name": "taxCredit",
+      "pages": [
+        "/finance/tax"
+      ],
+      "reason": "税额抵扣仅影响财务税务页。",
+      "uses": [
+        {
+          "file": "apps/admin/reconciliation.tsx",
+          "owner": "TaxPage",
+          "line": 32,
+          "usage": "call"
+        }
+      ]
+    },
+    "useClaimLedger": {
+      "file": "packages/reviewdesk/hooks.ts",
+      "name": "useClaimLedger",
+      "pages": [
+        "/ops/review",
+        "/refund/case"
+      ],
+      "reason": "工单与商户复核通过 Hook 使用账本，其他预算消费者直接计算。",
+      "uses": [
+        {
+          "file": "packages/reviewdesk/hooks.ts",
+          "owner": "useRefundCase",
+          "line": 17,
+          "usage": "call"
+        }
+      ]
+    },
+    "approvalTier": {
+      "file": "packages/reviewdesk/tier.ts",
+      "name": "approvalTier",
+      "pages": [
+        "/finance/escalations",
+        "/ops/review"
+      ],
+      "reason": "审批层级参与跨包复核环，对外只有商户复核与财务升级两个入口。",
+      "uses": [
+        {
+          "file": "packages/reviewdesk/hooks.ts",
+          "owner": "useDecision",
+          "line": 28,
+          "usage": "call"
+        },
+        {
+          "file": "apps/admin/reconciliation.tsx",
+          "owner": "EscalationPage",
+          "line": 38,
+          "usage": "call"
+        },
+        {
+          "file": "packages/carriage/appeal.ts",
+          "owner": "carrierAppeal",
+          "line": 7,
+          "usage": "call"
+        }
+      ]
+    },
+    "escalate": {
+      "file": "packages/recovery/escalate.ts",
+      "name": "escalate",
+      "pages": [
+        "/finance/escalations",
+        "/ops/review"
+      ],
+      "reason": "退款升级规则经审批层级和承运商申诉环传播。",
+      "uses": [
+        {
+          "file": "packages/reviewdesk/tier.ts",
+          "owner": "approvalTier",
+          "line": 5,
+          "usage": "call"
+        }
+      ]
+    },
+    "carrierAppeal": {
+      "file": "packages/carriage/appeal.ts",
+      "name": "carrierAppeal",
+      "pages": [
+        "/finance/escalations",
+        "/ops/review"
+      ],
+      "reason": "承运商申诉会触发重新评级，仅复核与升级流程引用，独立运费查询不受影响。",
+      "uses": [
+        {
+          "file": "packages/recovery/escalate.ts",
+          "owner": "escalate",
+          "line": 5,
+          "usage": "call"
+        }
+      ]
+    },
+    "legacyCeiling": {
+      "file": "packages/recovery/refund.ts",
+      "name": "legacyCeiling",
+      "pages": [],
+      "reason": "遗留上限仍有导入，未参与实际审批。",
+      "uses": [],
+      "bindings": [
+        {
+          "file": "apps/customer/aftercare.tsx",
+          "local": "legacyCeiling",
+          "imported": "legacyCeiling",
+          "used": false,
+          "line": 4
+        }
+      ]
+    },
+    "manualOverride": {
+      "file": "packages/recovery/refund.ts",
+      "name": "manualOverride",
+      "pages": [],
+      "reason": "人工覆盖函数只用于类型推导，没有运行时读取。",
+      "uses": []
+    },
+    "salesBridge": {
+      "file": "packages/sales/index.js",
+      "name": "quoteSales",
+      "pages": [
+        "/currency",
+        "/custom",
+        "/discount",
+        "/finance/escalations",
+        "/finance/reconcile",
+        "/finance/tax",
+        "/fixed",
+        "/ops/batch",
+        "/ops/queue",
+        "/ops/review",
+        "/orders",
+        "/preview",
+        "/refund/case",
+        "/refund/quote",
+        "/refund/receipt",
+        "/summary"
+      ],
+      "reason": "销售报价通过既有报价 Hook 到达七个订单消费者，另经退款本金进入售后。自定义页从订单详情解构 price，再按租户字段动态取值，因此保留候选页并在读取处提示范围扩大。局部审计函数和独立运费查询不使用销售报价。",
+      "widened": [
+        {
+          "file": "apps/customer/orders.tsx",
+          "line": 44
+        }
+      ],
+      "uses": [
+        {
+          "file": "packages/recovery/refund.ts",
+          "owner": "refundPrincipal",
+          "line": 13,
+          "usage": "call"
+        },
+        {
+          "file": "packages/order/pricing.ts",
+          "owner": "usePricing",
+          "line": 14,
+          "usage": "call"
+        }
+      ]
+    },
+    "freightBridge": {
+      "file": "packages/freight/index.js",
+      "name": "quoteFreight",
+      "pages": [
+        "/delivery",
+        "/finance/carriers",
+        "/finance/escalations",
+        "/finance/reconcile",
+        "/ops/dispatch",
+        "/ops/queue",
+        "/ops/review",
+        "/refund/case",
+        "/refund/pickup"
+      ],
+      "reason": "原配送页和退货运费共用运输报价。保险经另一报价入口，不能反向扩散。",
+      "uses": [
+        {
+          "file": "packages/carriage/pickup.ts",
+          "owner": "returnFreight",
+          "line": 6,
+          "usage": "call"
+        },
+        {
+          "file": "apps/customer/routes.tsx",
+          "owner": "DeliveryPage",
+          "line": 8,
+          "usage": "call"
+        }
+      ]
+    },
+    "useRefundCase": {
+      "file": "packages/reviewdesk/hooks.ts",
+      "name": "useRefundCase",
+      "pages": [
+        "/ops/review",
+        "/refund/case"
+      ],
+      "reason": "客户核对扣款与商户审核使用同一笔多次解构后的退款。",
+      "uses": [
+        {
+          "file": "apps/customer/aftercare.tsx",
+          "owner": "CasePage",
+          "line": 28,
+          "usage": "call"
+        },
+        {
+          "file": "packages/reviewdesk/hooks.ts",
+          "owner": "useDecision",
+          "line": 25,
+          "usage": "call"
+        }
+      ]
+    },
+    "useDecision": {
+      "file": "packages/reviewdesk/hooks.ts",
+      "name": "useDecision",
+      "pages": [
+        "/ops/review"
+      ],
+      "reason": "审核动作只出现在受保护的审核表单。",
+      "uses": [
+        {
+          "file": "apps/merchant/operations.tsx",
+          "owner": "ReviewPanel",
+          "line": 23,
+          "usage": "call"
+        }
+      ]
+    },
+    "reduceReview": {
+      "file": "packages/reviewdesk/state.tsx",
+      "name": "reduceReview",
+      "pages": [
+        "/ops/review"
+      ],
+      "reason": "Reducer 只被审核上下文提供者使用，由工作台 HOC 挂载。",
+      "uses": [
+        {
+          "file": "packages/reviewdesk/state.tsx",
+          "owner": "ReviewProvider",
+          "line": 40,
+          "usage": "read"
+        }
+      ]
+    },
+    "selectActions": {
+      "file": "packages/reviewdesk/state.tsx",
+      "name": "selectActions",
+      "pages": [
+        "/ops/review"
+      ],
+      "reason": "审批状态决定可用按钮。",
+      "uses": [
+        {
+          "file": "packages/reviewdesk/hooks.ts",
+          "owner": "useDecision",
+          "line": 32,
+          "usage": "call"
+        }
+      ]
+    },
+    "ReviewProvider": {
+      "file": "packages/reviewdesk/state.tsx",
+      "name": "ReviewProvider",
+      "pages": [
+        "/ops/review"
+      ],
+      "reason": "复核表单按合同切换上下文。",
+      "uses": [
+        {
+          "file": "packages/case-ui/desk.tsx",
+          "owner": "withReviewDesk",
+          "line": 8,
+          "usage": "jsx"
+        }
+      ]
+    },
+    "withReviewDesk": {
+      "file": "packages/case-ui/desk.tsx",
+      "name": "withReviewDesk",
+      "pages": [
+        "/ops/review"
+      ],
+      "reason": "复核页组合权限、审计和工单包装器。",
+      "uses": [
+        {
+          "file": "apps/merchant/operations.tsx",
+          "owner": "ProtectedReview",
+          "line": 46,
+          "usage": "call"
+        }
+      ]
+    },
+    "ReviewPanel": {
+      "file": "apps/merchant/operations.tsx",
+      "name": "ReviewPanel",
+      "pages": [
+        "/ops/review"
+      ],
+      "reason": "表单作为 HOC 实参传入，不是挂载声明的直接 JSX。",
+      "uses": [
+        {
+          "file": "apps/merchant/operations.tsx",
+          "owner": "ProtectedReview",
+          "line": 46,
+          "usage": "read"
+        }
+      ]
+    },
+    "customerBadge": {
+      "file": "packages/case-ui/customer.tsx",
+      "name": "StatusBadge",
+      "pages": [
+        "/refund/case",
+        "/refund/quote"
+      ],
+      "reason": "消费者徽章与商户徽章有相同声明名，区分其实际来源。",
+      "uses": [
+        {
+          "file": "apps/customer/aftercare.tsx",
+          "owner": "RefundQuotePage",
+          "line": 15,
+          "usage": "jsx"
+        },
+        {
+          "file": "apps/customer/aftercare.tsx",
+          "owner": "CasePage",
+          "line": 33,
+          "usage": "jsx"
+        }
+      ]
+    },
+    "merchantBadge": {
+      "file": "packages/case-ui/merchant.tsx",
+      "name": "StatusBadge",
+      "pages": [
+        "/ops/queue",
+        "/ops/review"
+      ],
+      "reason": "商户优先级只在队列和审核中显示。",
+      "uses": [
+        {
+          "file": "apps/merchant/operations.tsx",
+          "owner": "QueuePage",
+          "line": 13,
+          "usage": "jsx"
+        },
+        {
+          "file": "apps/merchant/operations.tsx",
+          "owner": "ReviewPanel",
+          "line": 28,
+          "usage": "jsx"
+        }
+      ]
+    },
+    "RenderAmount": {
+      "file": "packages/kit/amount.tsx",
+      "name": "RenderAmount",
+      "pages": [
+        "/preview",
+        "/refund/pickup"
+      ],
+      "reason": "预览和取件通过 render prop 展示金额。",
+      "uses": [
+        {
+          "file": "apps/customer/aftercare.tsx",
+          "owner": "PickupPage",
+          "line": 24,
+          "usage": "jsx"
+        },
+        {
+          "file": "apps/customer/orders.tsx",
+          "owner": "PreviewPage",
+          "line": 38,
+          "usage": "jsx"
+        }
+      ]
+    },
+    "Money": {
+      "file": "packages/kit/amount.tsx",
+      "name": "Money",
+      "pages": [
+        "/discount",
+        "/finance/carriers",
+        "/finance/reconcile",
+        "/finance/tax",
+        "/fixed",
+        "/ops/batch",
+        "/ops/queue",
+        "/ops/review",
+        "/orders",
+        "/preview",
+        "/refund/case",
+        "/refund/pickup",
+        "/refund/quote",
+        "/summary"
+      ],
+      "reason": "原订单与新售后共用金额组件，同行两次渲染分别计入，审核经表单间接使用。",
+      "uses": [
+        {
+          "file": "apps/customer/orders.tsx",
+          "owner": "OrderDetail",
+          "line": 9,
+          "usage": "jsx"
+        },
+        {
+          "file": "apps/customer/orders.tsx",
+          "owner": "DiscountPage",
+          "line": 16,
+          "usage": "jsx"
+        },
+        {
+          "file": "apps/customer/orders.tsx",
+          "owner": "SummaryPage",
+          "line": 22,
+          "usage": "jsx"
+        },
+        {
+          "file": "apps/customer/orders.tsx",
+          "owner": "SummaryPage",
+          "line": 22,
+          "usage": "jsx"
+        },
+        {
+          "file": "apps/customer/orders.tsx",
+          "owner": "ContractPage",
+          "line": 28,
+          "usage": "jsx"
+        },
+        {
+          "file": "apps/customer/orders.tsx",
+          "owner": "PreviewPage",
+          "line": 38,
+          "usage": "jsx"
+        },
+        {
+          "file": "apps/customer/aftercare.tsx",
+          "owner": "RefundQuotePage",
+          "line": 16,
+          "usage": "jsx"
+        },
+        {
+          "file": "apps/customer/aftercare.tsx",
+          "owner": "RefundQuotePage",
+          "line": 16,
+          "usage": "jsx"
+        },
+        {
+          "file": "apps/customer/aftercare.tsx",
+          "owner": "PickupPage",
+          "line": 24,
+          "usage": "jsx"
+        },
+        {
+          "file": "apps/customer/aftercare.tsx",
+          "owner": "CasePage",
+          "line": 34,
+          "usage": "jsx"
+        },
+        {
+          "file": "apps/customer/aftercare.tsx",
+          "owner": "CasePage",
+          "line": 35,
+          "usage": "jsx"
+        },
+        {
+          "file": "apps/merchant/operations.tsx",
+          "owner": "QueuePage",
+          "line": 13,
+          "usage": "jsx"
+        },
+        {
+          "file": "apps/merchant/operations.tsx",
+          "owner": "ReviewPanel",
+          "line": 29,
+          "usage": "jsx"
+        },
+        {
+          "file": "apps/merchant/operations.tsx",
+          "owner": "RefundBatchPage",
+          "line": 52,
+          "usage": "jsx"
+        },
+        {
+          "file": "apps/admin/reconciliation.tsx",
+          "owner": "ReconcilePage",
+          "line": 15,
+          "usage": "jsx"
+        },
+        {
+          "file": "apps/admin/reconciliation.tsx",
+          "owner": "ReconcilePage",
+          "line": 16,
+          "usage": "jsx"
+        },
+        {
+          "file": "apps/admin/reconciliation.tsx",
+          "owner": "ReconcilePage",
+          "line": 17,
+          "usage": "jsx"
+        },
+        {
+          "file": "apps/admin/reconciliation.tsx",
+          "owner": "CarrierPage",
+          "line": 26,
+          "usage": "jsx"
+        },
+        {
+          "file": "apps/admin/reconciliation.tsx",
+          "owner": "TaxPage",
+          "line": 32,
+          "usage": "jsx"
+        }
+      ]
+    }
+  },
+  "components": {
+    "/ops/review": [],
+    "/refund/quote": [
+      {
+        "file": "packages/case-ui/customer.tsx",
+        "name": "StatusBadge",
+        "owner": "RefundQuotePage",
+        "line": 15
+      },
+      {
+        "file": "packages/kit/amount.tsx",
+        "name": "Money",
+        "owner": "RefundQuotePage",
+        "line": 16
+      },
+      {
+        "file": "packages/kit/amount.tsx",
+        "name": "Money",
+        "owner": "RefundQuotePage",
+        "line": 16
+      }
+    ],
+    "/refund/pickup": [
+      {
+        "file": "packages/kit/amount.tsx",
+        "name": "RenderAmount",
+        "owner": "PickupPage",
+        "line": 24
+      },
+      {
+        "file": "packages/kit/amount.tsx",
+        "name": "Money",
+        "owner": "PickupPage",
+        "line": 24
+      }
+    ],
+    "/refund/case": [
+      {
+        "file": "packages/case-ui/customer.tsx",
+        "name": "StatusBadge",
+        "owner": "CasePage",
+        "line": 33
+      },
+      {
+        "file": "packages/kit/amount.tsx",
+        "name": "Money",
+        "owner": "CasePage",
+        "line": 34
+      },
+      {
+        "file": "packages/kit/amount.tsx",
+        "name": "Money",
+        "owner": "CasePage",
+        "line": 35
+      }
+    ],
+    "/refund/receipt": [],
+    "/refund/help": [],
+    "/ops/queue": [
+      {
+        "file": "packages/case-ui/merchant.tsx",
+        "name": "StatusBadge",
+        "owner": "QueuePage",
+        "line": 13
+      },
+      {
+        "file": "packages/kit/amount.tsx",
+        "name": "Money",
+        "owner": "QueuePage",
+        "line": 13
+      }
+    ],
+    "/ops/dispatch": [],
+    "/ops/batch": [
+      {
+        "file": "packages/kit/amount.tsx",
+        "name": "Money",
+        "owner": "RefundBatchPage",
+        "line": 52
+      }
+    ],
+    "/ops/archive": [],
+    "/finance/reconcile": [
+      {
+        "file": "packages/kit/amount.tsx",
+        "name": "Money",
+        "owner": "ReconcilePage",
+        "line": 15
+      },
+      {
+        "file": "packages/kit/amount.tsx",
+        "name": "Money",
+        "owner": "ReconcilePage",
+        "line": 16
+      },
+      {
+        "file": "packages/kit/amount.tsx",
+        "name": "Money",
+        "owner": "ReconcilePage",
+        "line": 17
+      }
+    ],
+    "/finance/carriers": [
+      {
+        "file": "packages/kit/amount.tsx",
+        "name": "Money",
+        "owner": "CarrierPage",
+        "line": 26
+      }
+    ],
+    "/finance/tax": [
+      {
+        "file": "packages/kit/amount.tsx",
+        "name": "Money",
+        "owner": "TaxPage",
+        "line": 32
+      }
+    ],
+    "/finance/escalations": [],
+    "/finance/history": [],
+    "/ledger/refund": [],
+    "/ledger/reserve": [],
+    "/ledger/carrier": [],
+    "/ledger/chargeback": []
+  },
+  "periods": {
+    "/ledger/refund": {
+      "sales": 47,
+      "returns": 31
+    },
+    "/ledger/reserve": {
+      "rebates": 111,
+      "settlement": 15
+    },
+    "/ledger/carrier": {
+      "freight": 63,
+      "duties": 79
+    },
+    "/ledger/chargeback": {
+      "credit": 95,
+      "insurance": 111
+    }
+  }
+}

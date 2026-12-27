@@ -13,8 +13,8 @@ function contains(site: Location, line: number, end: number) {
   return site.line <= line && site.end >= end
 }
 
-// Replacing a module specifier keeps the consumers of the surviving slots.
-// Star exports have no finite local list of old names to compare.
+// 只替换模块路径时，若前后每个绑定或具名出口一一对应，新侧已包含受影响的消费者。
+// 星号转发在本文件里没有完整的旧名称列表，无法证明旧消费者都还看得见。
 function sameSlots(graph: GraphReader, old: LocalSummary, range: Range, now: RangeEntries) {
   const before = old.requests.filter(
     (r) =>
@@ -67,6 +67,8 @@ function sameSlots(graph: GraphReader, old: LocalSummary, range: Range, now: Ran
   )
 }
 
+// 声明之外的顶层写入也能定位变更。前后必须是同一目标，且覆盖整个差异块，
+// 否则块中可能还移除了另一个使用点，必须保留历史缺口。
 function survivingSite(graph: GraphReader, old: LocalSummary, range: Range) {
   if (range.line > range.end || !graph.hasFile(old.file)) return false
   const now = graph.range(old.file, range.line, range.end)
@@ -82,6 +84,7 @@ function survivingSite(graph: GraphReader, old: LocalSummary, range: Range) {
   return prev.name === next.name && prev.kind === next.kind && prev.space === next.space
 }
 
+/** 将被删除的行归给旧声明。仅有唯一存活的声明才能作为当前快照的查询起点。 */
 function matchOwners(
   graph: GraphReader,
   changes: Changes,
@@ -98,7 +101,7 @@ function matchOwners(
       (row) => row.name === owner.name && row.kind === owner.kind && row.space === owner.space,
     )
     const same = matches.length === 1 ? matches[0] : undefined
-    // An ordinary replacement is already represented by the new-side range.
+    // 新侧行区间已覆盖普通替换。重复追加声明选择器会把一次编辑解释成两个起点。
     if (same && range.line <= range.end && same.line <= range.end && same.end >= range.line)
       continue
     const entry = {
@@ -117,7 +120,7 @@ function matchOwners(
         reason: 'surviving-declaration',
         symbol: same.id,
       })
-      // The old declaration is already matched. An unrelated public alias can have its name.
+      // 同名公共出口可能指向别的声明。这里只能选择已核对过的本地声明。
       changes.selectors.push({ file, name: owner.name, mode: 'declaration' })
       continue
     }
@@ -135,6 +138,10 @@ function matchOwners(
     })
 }
 
+/**
+ * 在 Git 和语言适配器之间衔接旧侧定位。旧文件只解析一次，同一文件的差异块
+ * 共用局部摘要。旧侧编号仅用于摘要内部查找，不能带到当前图里查询。
+ */
 export function history(language: LanguageAdapter): Locator {
   return {
     accepts: (file) => language.accepts(file),

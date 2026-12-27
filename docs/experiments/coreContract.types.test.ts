@@ -8,6 +8,9 @@ function verifyReadBoundary(graph: GraphReader, file: FileId, id: SymbolId, snap
   const usages: Iterable<Reference> = graph.getReferences(id)
   const facts: Iterable<Fact> = graph.getFacts({ symbolId: id })
   const edges: Iterable<Edge> = graph.getOutgoingEdges(id)
+  const incoming: Iterable<Edge> = graph.getIncomingEdges(id)
+  // @ts-expect-error 同一筛选条件不能同时指向文件和声明
+  graph.getFacts({ fileId: file, symbolId: id })
 
   // @ts-expect-error 文件不能充当图节点
   graph.getIncomingEdges(file)
@@ -21,19 +24,24 @@ function verifyReadBoundary(graph: GraphReader, file: FileId, id: SymbolId, snap
   void graph.findPages
   // @ts-expect-error Core 不提供多跳依赖查询
   void graph.findDependencies
-  return { symbol, usages, facts, edges }
+  return { symbol, usages, facts, edges, incoming }
 }
 
 function verifyRecords(edge: Edge, file: FileId, id: SymbolId, ref: Reference, via: ImportId) {
+  const { owner, location, usage } = ref
+  const local: Reference = { owner, location, usage, id: ref.id, source: id }
+  const imported: Reference = { owner, location, usage, id: ref.id, via }
+  // @ts-expect-error 不能同时省略两种来源
+  const orphan: Reference = { owner, location, usage, id: ref.id }
   // @ts-expect-error Edge.to 必须是 SymbolId
   const invalidEdge: Edge = { ...edge, to: file }
   // @ts-expect-error 不能把同一个使用点同时记成本地声明引用和导入绑定
-  const invalidRef: Reference = { ...ref, source: id, via }
+  const invalidRef: Reference = { ...local, via }
   // @ts-expect-error 规则证据不能在查询过程中被修改
   edge.rules[0].evidence.pop()
   // @ts-expect-error 业务事实不保存回调
   const invalidData: Fact['data'] = { resolve: () => id }
-  return { invalidEdge, invalidRef, invalidData }
+  return { local, imported, orphan, invalidEdge, invalidRef, invalidData }
 }
 
 function verifyFactSubject(fact: Fact, fileId: FileId, symbolId: SymbolId) {

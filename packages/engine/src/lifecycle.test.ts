@@ -1,6 +1,6 @@
-import { test } from 'node:test'
+import { test, expectValue } from '../../../tests/contracts/scenario.mjs'
 import assert from 'node:assert/strict'
-import { mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { javascript } from '@depfox/language-javascript'
@@ -19,25 +19,50 @@ function fixture() {
 }
 await test('Zero, one and twenty subscribers share one extraction per file', () => {
   for (const count of [0, 1, 20]) {
-    let calls = 0
-    let events = 0
+    const files: string[] = []
+    const deliveries = Array.from({ length: count }, () => [] as string[])
     const plugins: BuildPlugin[] = Array.from({ length: count }, (_, i) => ({
       id: String(i),
       setup(on) {
-        on.analyze(() => {
-          events++
+        on.analyze((tag) => {
+          deliveries[i]!.push([tag.file, tag.line, tag.name].join(':'))
         })
       },
     }))
     const { snapshot } = build(orders, ['.'], null, plugins, {
       ...javascript,
       analyzeFile(file, code, emit) {
-        calls++
+        files.push(file)
         return javascript.analyzeFile(file, code, emit)
       },
     })
-    assert.equal(calls, snapshot.files.length)
-    assert.equal(events > 0, count > 0)
+    const sources = [
+      'src/index.ts',
+      'src/pages.tsx',
+      'src/routes.tsx',
+      'src/ui/Button.tsx',
+      'src/ui/index.ts',
+      'src/unused.ts',
+    ]
+    expectValue('adapter.once', files.sort(), sources)
+    assert.deepEqual(snapshot.files.map((f) => f.file).sort(), sources)
+    const expected = [
+      'src/pages.tsx:3:B',
+      'src/pages.tsx:5:InternalButton',
+      'src/pages.tsx:6:Badge',
+      'src/pages.tsx:7:InternalButton',
+      'src/routes.tsx:4:Route',
+      'src/routes.tsx:4:OrderPage',
+      'src/routes.tsx:5:Route',
+      'src/routes.tsx:5:AuditPage',
+      'src/ui/Button.tsx:2:button',
+      'src/ui/Button.tsx:4:small',
+    ]
+    expectValue(
+      'lifecycle.delivery',
+      deliveries.map((r) => r.sort()),
+      Array.from({ length: count }, () => [...expected].sort()),
+    )
   }
 })
 await test('Task state is isolated even when a plugin is reused and a failed setup is disposed', () => {
@@ -69,10 +94,23 @@ await test('Task state is isolated even when a plugin is reused and a failed set
     () => build(orders, ['.'], null, [first, last]),
     /last at setup: boom[\s\S]*last at dispose: release/,
   )
-  assert.deepEqual(log, ['last', 'first'])
+  expectValue('lifecycle.release', log, ['last', 'first'])
 })
 
+function orderWithDynamicField() {
+  const root = fixture()
+  const code = `function useOrder() { return { amount: { total: 10 } } }
+export function show(field: string) {
+  const { amount } = useOrder()
+  return amount[field]
+}`
+  writeFileSync(join(root, 'detail.ts'), code)
+  return { root, offset: code.lastIndexOf('useOrder') }
+}
+
 await test('Subscriptions and controlled writes expire. Graph notification is read-only', () => {
+  const { root, offset } = orderWithDynamicField()
+  const expected = [{ line: 4, end: 4 }]
   const log: string[] = []
   const late: (() => void)[] = []
   const plugin: BuildPlugin = {
@@ -85,6 +123,13 @@ await test('Subscriptions and controlled writes expire. Graph notification is re
       })
       on.link((api) => {
         log.push('link')
+        const call = api.reference('detail.ts', offset)
+        assert(call?.usage === 'call' && call.dynamicReads)
+        const reads = call.dynamicReads
+        assert.deepEqual(reads, expected)
+        assert(Object.isFrozen(reads) && Object.isFrozen(reads[0]))
+        assert.equal(Reflect.set(reads[0]!, 'line', 1), false)
+        assert.equal(Reflect.set(reads, 'length', 0), false)
         const from = api.resolveExport('lib.ts', 'A')!
         const at = { file: 'client.ts', line: 1, end: 1 }
         const to = api.createSymbol({ ...at, name: 'virtual' })
@@ -97,7 +142,7 @@ await test('Subscriptions and controlled writes expire. Graph notification is re
       on.graphReady((g) => {
         log.push('ready')
         assert(Object.isFrozen(g.snapshot.symbols))
-        assert.equal(g.factsByKind('business.example')[0]?.data.value, 1)
+        expectValue('fact.provenance', g.factsByKind('business.example')[0]?.data.value, 1)
         assert.equal(g.snapshot.references.filter((ref) => ref.usage === 'plugin').length, 1)
         for (const attempt of late) assert.throws(attempt, /closed/)
       })
@@ -106,8 +151,19 @@ await test('Subscriptions and controlled writes expire. Graph notification is re
       })
     },
   }
-  build(fixture(), ['.'], null, [plugin])
-  assert.deepEqual(log, ['plan', 'link', 'ready', 'dispose'])
+  const observer: BuildPlugin = {
+    id: 'observer',
+    setup(on) {
+      on.link((api) => {
+        log.push('observe')
+        assert.deepEqual(api.reference('detail.ts', offset)?.dynamicReads, expected)
+      })
+    },
+  }
+  const { snapshot } = build(root, ['.'], null, [plugin, observer])
+  const call = snapshot.references.find((r) => r.file === 'detail.ts' && r.usage === 'call')
+  assert.deepEqual(call?.dynamicReads, expected)
+  expectValue('lifecycle.phases', log, ['plan', 'link', 'observe', 'ready', 'dispose'])
 })
 
 await test('Access gates reads, resolution runs once per importer and retains each occurrence', () => {
@@ -140,7 +196,7 @@ await test('Access gates reads, resolution runs once per importer and retains ea
     },
   }
   const graph = build(fixture(), ['.'], null, [alias, terminal, unused]).snapshot
-  assert.deepEqual(log, ['ui', '@ui'])
+  expectValue('lifecycle.access', log, ['ui', '@ui'])
   assert.equal(graph.files.length, 2)
   assert(graph.meta.excluded.includes('blocked.ts'))
   assert.deepEqual(graph.diagnostics, [])
@@ -149,8 +205,42 @@ await test('Access gates reads, resolution runs once per importer and retains ea
     ['lib.ts', 'lib.ts'],
   )
   const limited = build(fixture(), ['client.ts'], null, [terminal]).snapshot
-  assert(limited.requests.every((row) => row.status === 'excluded'))
+  expectValue(
+    'lifecycle.access',
+    limited.requests.map((r) => r.status),
+    ['excluded', 'excluded'],
+  )
+  checkNestedExclusion()
 })
+
+function checkNestedExclusion() {
+  // 嵌套的产物目录和确实缺失的文件都会让依赖止步，但排查方向不同。
+  const root = mkdtempSync(join(tmpdir(), 'depfox-exclusion-'))
+  mkdirSync(join(root, 'app/dist'), { recursive: true })
+  writeFileSync(join(root, 'app/entry.ts'), "import './dist/widget'\nimport './missing'")
+  writeFileSync(join(root, 'app/dist/widget.ts'), 'const =')
+  const nested = build(root).snapshot
+  assert(nested.meta.excluded.includes('app/dist'))
+  assert.deepEqual(
+    nested.files.map((f) => f.file),
+    ['app/entry.ts'],
+  )
+  assert.deepEqual(
+    nested.requests.map((r) => [r.specifier, r.status, r.reason]),
+    [
+      ['./dist/widget', 'excluded', 'outside-scope'],
+      ['./missing', 'unresolved', 'missing-source'],
+    ],
+  )
+  assert.deepEqual(
+    nested.diagnostics.map((d) => [d.file, d.line, d.code]),
+    [
+      ['app/entry.ts', 1, 'excluded-request'],
+      ['app/entry.ts', 2, 'unresolved-request'],
+    ],
+  )
+}
+
 await test('Plugin failures keep phase and file and always dispose', () => {
   let released = false
   const plugin: BuildPlugin = {
@@ -165,7 +255,7 @@ await test('Plugin failures keep phase and file and always dispose', () => {
     },
   }
   assert.throws(() => build(orders, ['.'], null, [plugin]), /Plugin error at analyze .*tsx: failed/)
-  assert(released)
+  expectValue('lifecycle.release', released, true)
 })
 await test('A selected factory can submit a static dependency during analysis. Unselected code never loads', () => {
   const root = fixture()
@@ -211,5 +301,5 @@ await test('A selected factory can submit a static dependency during analysis. U
   assert.equal(graph.requests.find((r) => r.file === 'view.tsx')?.target, 'lib.ts')
   assert.equal(graph.requests.filter((r) => r.reason === 'forbidden').length, 2)
   assert.throws(late, /closed/)
-  assert.deepEqual(calls, ['dispose', 'factory'])
+  expectValue('lifecycle.lazy', calls, ['dispose', 'factory'])
 })

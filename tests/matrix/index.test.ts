@@ -1,17 +1,15 @@
 import assert from 'node:assert/strict'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { after, test } from 'node:test'
+import { after } from 'node:test'
+import { test, expectValue } from '../contracts/scenario.mjs'
 import type { Example } from '../../samples/esm-matrix/case.ts'
 import { expectedIds } from '../../samples/esm-matrix/manifest.ts'
-import { nativeCases } from '../../samples/esm-matrix/native.ts'
-import { relays } from '../../samples/esm-matrix/relay.ts'
-import { diamonds, triples } from '../../samples/esm-matrix/stars.ts'
+import { examples } from './frozen.ts'
 import { cli } from '../helpers.ts'
 import { expected, observe, verify } from './evidence.ts'
 import { batches, build, scratch, type Batch } from './project.ts'
 
-const examples = [...diamonds(), ...relays(), ...nativeCases, ...triples]
 const select = process.env.DEPFOX_MATRIX_CASE
 const report = process.env.DEPFOX_MATRIX_REPORT
 const inventory = select === undefined ? expectedIds : [select]
@@ -75,7 +73,7 @@ function run(c: Example, batch: Batch) {
     assert(batch.graph)
     const evidence = observe(batch.graph, c)
     result.actual = evidence.actual
-    assert.deepEqual(result.actual, result.expected)
+    expectValue('esm.result', result.actual, result.expected)
     verify(batch.graph, c, batch.snapshot, evidence)
   } catch (error) {
     result.failure = String(error)

@@ -4,10 +4,10 @@
 
 ## 本地候选的验收顺序
 
-1. 锁定依赖后执行 `pnpm check`。它运行类型、Lint、格式、构建、包内、集成、行为清单与完整 ESM 矩阵。新增分支先补人工预期和反例，再更新[适用清单](04-validation.md)。禁止从实现的结果自动录制期望。
-2. `pnpm test:mutations` 用临时构建分别注入错误基线、逐来源误用并集、忽略星号行。先证实未变异候选通过，再要求对应的业务断言失败。构建失败、找不到注入点和用例未运行都算实验失败。
+1. 锁定依赖后执行 `pnpm test:plan` 和 `pnpm check`。前者核对用例和能力的映射，后者运行类型、Lint、格式、构建、包内、集成、行为清单、完整 ESM 矩阵、[固定 Corpus 和变异检查](29-corpus.md)、[订单声明及扩大提示](../samples/react-enterprise/README.md)和[售后与账期变形](31-operations.md)。工作区和安装版都必须通过 `pnpm test:enterprise:diagnostics`。另用 `pnpm test:enterprise:precision` 核对成员精度，[大图容量](30-enterprise.md)单独留证。新增分支先补人工预期和反例，再更新[适用清单](04-validation.md)。禁止从实现的结果自动录制期望。
+2. 定位检出问题可单独运行 `pnpm test:mutations`。先证实未变异候选通过，再要求对应的业务断言失败。构建失败、找不到注入点和用例未运行都算实验失败。
 3. `pnpm realworld` 与 `node --import tsx tests/performance/consumers.ts` 分开运行。记录真实项目版本、正反例、未解析项，比较逐个和联合计算的输出，再讨论时间与内存。
-4. `pwsh -NoProfile -File scripts/verify-alpha.ps1` 打包并离线安装到空目录，严格编译并运行用户代码，用安装版入口再跑集成、行为、矩阵与固定项目。记录归档摘要和未验证平台。变更格式时给出重建办法。发布由维护者另行决定。
+4. `pwsh -NoProfile -File scripts/verify-alpha.ps1` 打包并离线安装到空目录，严格编译并运行用户代码，用安装版入口再跑集成、行为、矩阵、Corpus 与固定项目。可用 `-Destination` 指定归档目录。记录归档摘要和未验证平台。变更格式时给出重建办法。发布由维护者另行决定。
 
 [执行脚本](../scripts/check-suite.mjs)在 `.depfox/verification/{workspace,installed}` 写入本次状态、TAP 和清单。先核对本次进程退出码与 `*.status.json`，仅通过后读取同轮清单。矩阵按次保存完整报告。单例调试不得替代完整验收。
 

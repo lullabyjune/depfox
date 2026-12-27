@@ -26,7 +26,7 @@ function fixture({ roots, mounts, unrelated }: Scenario) {
   return open(
     finalize({
       meta: {
-        schemaVersion: 3,
+        schemaVersion: 4,
         snapshotId: 'pending',
         revision: null,
         target: 'default',
@@ -99,6 +99,41 @@ function relationships(roots: number, mounts: number, page: number) {
   return { references, edges, facts }
 }
 
+// A valid explanation starts at exactly one selected root, follows the
+// complete common tail, then terminates at each mount, including duplicates
+// of the same page symbol. Compare to this model outside the timed section.
+function verifyRoutes(
+  scenario: Scenario,
+  results: ReturnType<typeof propagate>['result'][],
+  joint: boolean,
+) {
+  const ids = Array.from({ length: scenario.roots }, (_, i) => i)
+  const chain = Array.from({ length: tail + 1 }, (_, i) => scenario.roots + i)
+  const urls = Array.from({ length: scenario.mounts }, (_, i) => '/page/' + i).sort()
+  assert.equal(results.length, joint ? 1 : ids.length)
+  for (const [index, result] of results.entries()) {
+    const roots = joint ? ids : [index]
+    assert.deepEqual(result.pages, urls)
+    const expected = roots.flatMap((root) => urls.map((url) => [root, url]))
+    assert.deepEqual(
+      result.paths.map((p) => [Number(p.root), p.mount.data.path]).sort(),
+      expected.sort(),
+    )
+    for (const p of result.paths) {
+      const nodes = [Number(p.root), ...chain]
+      assert.equal(p.mount.symbol, scenario.roots + tail)
+      assert.deepEqual(
+        p.path.map((s) => s.symbol.id),
+        nodes,
+      )
+      assert.deepEqual(
+        p.path.slice(1).map((s) => s.via?.id),
+        nodes.slice(0, -1),
+      )
+    }
+  }
+}
+
 function measure(scenario: Scenario, joint: boolean) {
   const graph = fixture(scenario)
   const selectors = Array.from({ length: scenario.roots }, (_, i) => ({
@@ -120,6 +155,7 @@ function measure(scenario: Scenario, joint: boolean) {
     }).result
   })
   const peakKiB = process.resourceUsage().maxRSS
+  verifyRoutes(scenario, runs, joint)
   for (const result of runs) {
     for (const s of result.symbols) unique.add(s.id)
     for (const page of result.pages) pages.add(page)

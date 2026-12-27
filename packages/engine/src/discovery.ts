@@ -21,6 +21,10 @@ type Members = {
   below: (dir: string) => boolean
 }
 
+/**
+ * 一次任务的文件发现结果。候选路径决定模块定位优先级，只有 files 中的源码
+ * 才可交给适配器读取。限域构图仍可能需要其他成员的清单来判断同名包冲突。
+ */
 export class Discovery {
   readonly files = new Set<string>()
   readonly candidates = new Set<string>()
@@ -34,7 +38,7 @@ export class Discovery {
     this.policy = policy
     this.rootEntries = this.entries('.')
     for (const path of policy.denied) this.excluded.add(path)
-    // Workspace declarations determine which manifests outside scope may be needed.
+    // 先读根配置，确定后续需要访问的成员清单，避免扫描无关子树。
     for (const item of this.rootEntries) {
       if (item.name === 'package.json' || item.name === 'pnpm-workspace.yaml')
         this.collectManifest('.', item, true)
@@ -60,6 +64,7 @@ export class Discovery {
   private collectManifest(dir: string, item: Dirent, member: boolean) {
     const file = posix.join(dir, item.name)
     if (!item.isFile() || !this.allow(file, 'manifest')) {
+      // 被拒绝的成员可能与可见成员重名，此时不能据可见集合推断唯一入口。
       if (member) this.incompleteWorkspace = true
       return
     }
@@ -71,11 +76,9 @@ export class Discovery {
   }
 
   private collectSource(file: string) {
-    // Siblings are already visible when walking a selected directory. Only
-    // their paths participate in precedence. No out-of-scope source is read.
     if (!this.policy.accepts(file)) return
-    // A denied higher-priority candidate also blocks fallback to its sibling.
-    // The policy still controls all source reads.
+    // 同目录的 foo.js 即使被策略拒绝，也必须阻止显式请求回退到 foo.ts。
+    // 只保留枚举时已知的路径，拒绝的文件不会进入源码读取集合。
     const allowed = this.allow(file, 'source')
     this.candidates.add(file)
     if (allowed && this.selected(file)) this.files.add(file)
@@ -84,8 +87,13 @@ export class Discovery {
   scan(members: Members, dir = '.', inScope = true) {
     const items = dir === '.' ? this.rootEntries : this.entries(dir)
     for (const item of items) {
-      if (omitted.includes(item.name)) continue
       const file = posix.join(dir, item.name)
+      if (omitted.includes(item.name)) {
+        // 过滤规则按目录名匹配，解析时却按仓库相对路径判断范围。
+        // 记录实际剪枝点，才能把 app/dist/widget 与真正丢失的依赖区分开。
+        this.excluded.add(file)
+        continue
+      }
       if (item.isDirectory()) {
         const scoped = this.selected(file) || this.policy.roots.some((root) => contains(file, root))
         const needed = members.matches(file) || members.below(file)

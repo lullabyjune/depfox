@@ -12,6 +12,7 @@ export function commonJsExport(target: t.Node, scope: Scope): boolean {
   return commonJsExport(target.object, scope)
 }
 
+// 用额外区间表示后续赋值。若扩展原声明的区间，会把夹在两者之间的无关语句也算进来。
 function attachWrite(mod: Module, path: NodePath<t.Statement>, conditional: boolean) {
   if (!path.isExpressionStatement()) return false
   const expr = path.node.expression

@@ -1,4 +1,4 @@
-import { test } from 'node:test'
+import { test, expectValue } from './contracts/scenario.mjs'
 import assert from 'node:assert/strict'
 import { join, resolve } from 'node:path'
 import { cpus } from 'node:os'
@@ -7,6 +7,15 @@ import { readFileSync, cpSync, copyFileSync } from 'node:fs'
 import { parse } from '@depfox/core'
 import { build, diff, impact, isolated, refs, temporary, cli, replace } from './helpers.ts'
 import expected from '../samples/real-world/expected.json' with { type: 'json' }
+
+function checkSharedPreview(s: string) {
+  const preview = 'src/components/ArticlePreview.js'
+  assert.deepEqual(impact(s, preview, 'ArticlePreview').pages, expected.previewPages)
+  assert.deepEqual(
+    refs(s, preview, 'default').direct.map((r) => [r.file, r.line]),
+    [expected.previewUsage],
+  )
+}
 
 await test('RealWorld · registration label vs other mounts, shared preview, attribution and replay', () => {
   const root = resolve(process.env.DEPFOX_REALWORLD ?? '.realworld')
@@ -17,7 +26,7 @@ await test('RealWorld · registration label vs other mounts, shared preview, att
   const branch = diff(root, s, '--base', base, '--out', out)
   assert.equal(branch.changes.mergeBase, base)
   assert.deepEqual(branch.changes.selectors, [{ file, line, end: line }])
-  assert.deepEqual(branch.pages, expected.pages)
+  expectValue('holdout.pages', branch.pages, expected.pages)
   assert.deepEqual(branch.paths, impact(s, file, line).paths)
   assert.deepEqual(branch.paths, impact(s, file, symbol).paths)
   assert.deepEqual(
@@ -25,11 +34,21 @@ await test('RealWorld · registration label vs other mounts, shared preview, att
     expected.path,
   )
   assert.equal(branch.paths[0]?.path[1]?.via?.line, expected.wrapperLine)
-  assert.equal(branch.paths[0]?.mount.line, expected.mountLine)
+  expectValue(
+    'holdout.pages',
+    branch.paths.map((p) => [
+      p.mount.file,
+      p.mount.line,
+      p.mount.data.path,
+      p.path.map((step) => step.symbol.name),
+    ]),
+    [['src/components/App.js', expected.mountLine, '/register', expected.path]],
+  )
   const g = parse(readFileSync(s, 'utf8'))
   checkMounts(g)
   assert.deepEqual(isolated(s, out)('impact', '--changes', 'changes.json'), branch)
-  assert.deepEqual(
+  expectValue(
+    'holdout.gaps',
     summary.diagnostics.map((d) => [d.code, d.file, d.line]),
     [
       ['unresolved-import', 'src/reducers/articleList.js', 11],
@@ -38,12 +57,7 @@ await test('RealWorld · registration label vs other mounts, shared preview, att
     ],
   )
   assert.equal(branch.status, 'incomplete')
-  const preview = 'src/components/ArticlePreview.js'
-  assert.deepEqual(impact(s, preview, 'ArticlePreview').pages, expected.previewPages)
-  assert.deepEqual(
-    refs(s, preview, 'default').direct.map((r) => [r.file, r.line]),
-    [expected.previewUsage],
-  )
+  checkSharedPreview(s)
   const measured = spawnSync(
     process.execPath,
     [cli, 'impact', '--snapshot', s, '--file', file, '--symbol', symbol, '--metrics'],
@@ -70,9 +84,13 @@ await test('A4 · RealWorld changing only the URL to an expression never attribu
   replace(root, 'src/components/App.js', 'path="/register"', 'path={registerPath}')
   const graph = build(root, '--scope', 'src').file
   const hit = impact(graph, expected.file, expected.line)
-  assert.deepEqual(hit.pages, [])
+  expectValue('holdout.pages', hit.pages, [])
   assert.equal(hit.status, 'incomplete')
-  assert(hit.diagnostics.some((d) => d.code === 'unknown-route' && d.line === expected.mountLine))
+  expectValue(
+    'holdout.gaps',
+    hit.diagnostics.filter((d) => d.code === 'unknown-route').map((d) => [d.file, d.line]),
+    [['src/components/App.js', expected.mountLine]],
+  )
   const uses = refs(graph, expected.file, 'default')
   assert(
     uses.direct.some((r) => r.file === 'src/components/App.js' && r.line === expected.mountLine),

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { test, expectValue } from '../contracts/scenario.mjs'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -20,7 +20,7 @@ await test('V01 · a local alias only used to mount a page preserves the downstr
   const graph = scoped(fixture, file)
   const result = impact(graph, file, 'Button')
   assert.equal(result.status, 'matched')
-  assert.deepEqual(result.pages, ['/orders'])
+  expectValue('mount.pages', result.pages, ['/orders'])
   assert.deepEqual(
     result.paths.map((p) => p.path.map((s) => s.symbol.name)),
     [['Button', 'Page']],
@@ -41,7 +41,7 @@ await test('V02 · conditional registration keeps direct JSX and unknown URL evi
   const graph = scoped(fixture, file)
   const result = impact(graph, file, 'Button')
   assert.equal(result.status, 'incomplete')
-  assert.deepEqual(result.pages, [])
+  expectValue('mount.pages', result.pages, [])
   assert.deepEqual(
     result.direct.map((r) => [r.ownerName, r.line, r.usage]),
     [['Page', 3, 'jsx']],
@@ -61,7 +61,7 @@ const mixed = scoped(fixture, 'mixed.tsx', 'page.tsx')
 await test('V03 · an ordinary prop read still reaches the outer page through a registered alias', () => {
   const result = impact(mixed, 'page.tsx', 'Page')
   assert.equal(result.status, 'matched')
-  assert.deepEqual(result.pages, ['/', '/archive', '/orders'])
+  expectValue('mount.pages', result.pages, ['/', '/archive', '/orders'])
   const outer = result.paths.find((p) => p.mount.data.path === '/')
   assert.equal(outer?.path.at(-1)?.via?.line, 10)
   assert.deepEqual(
@@ -91,8 +91,8 @@ await test('V04 · edits to individual mount sites remain independent from ordin
     [9, ['/archive']],
     [10, ['/']],
   ] as const)
-    assert.deepEqual(impact(mixed, 'mixed.tsx', line).pages, paths)
-  assert.deepEqual(impact(mixed, 'mixed.tsx', 2).pages, ['/', '/archive', '/orders'])
+    expectValue('mount.pages', impact(mixed, 'mixed.tsx', line).pages, paths)
+  expectValue('mount.pages', impact(mixed, 'mixed.tsx', 2).pages, ['/', '/archive', '/orders'])
 })
 
 await test('V07 · a shared alias initializer keeps ordinary uses without selecting independent mounts', () => {
@@ -101,7 +101,7 @@ await test('V07 · a shared alias initializer keeps ordinary uses without select
     [6, ['/', '/orders']],
   ] as const) {
     const hit = impact(mixed, 'mixed.tsx', line)
-    assert.deepEqual(hit.pages, paths)
+    expectValue('mount.pages', hit.pages, paths)
     assert.deepEqual(hit.paths.map((p) => p.mount.data.path).sort(), paths)
     assert.deepEqual(isolated(mixed)('impact', '--file', 'mixed.tsx', '--line', String(line)), hit)
   }
@@ -129,7 +129,7 @@ for (const [id, attr] of [
     const graph = scoped(root, file)
     for (const name of ['Page', 'Other']) {
       const hit = impact(graph, file, name)
-      assert.deepEqual(hit.pages, [])
+      expectValue('mount.pages', hit.pages, [])
       assert.equal(hit.status, 'incomplete')
       assert.deepEqual(
         hit.graphDiagnostics.map((d) => [d.line, d.code]),
@@ -230,7 +230,7 @@ for (const scenario of scenarios) {
           : restricted(root, policy, target).file
       const { snapshot } = parse(readFileSync(graph, 'utf8'))
       const expected = resolution(scenario, policy)
-      assert.deepEqual(request(snapshot, app), expected)
+      expectValue('resolve.request', request(snapshot, app), expected)
       const resolved = expected[0] === 'resolved'
       const sources = policy === 'full' ? [target, sibling] : [sibling]
       assert.deepEqual(snapshot.files.map((f) => f.file).sort(), [app, ...sources].sort())
@@ -242,7 +242,8 @@ for (const scenario of scenarios) {
         const hit = impact(graph, source, 'Button')
         const used = resolved && source === target
         assert.deepEqual(hit.pages, used ? ['/dashboard'] : [])
-        assert.deepEqual(
+        expectValue(
+          'resolve.uses',
           hit.direct.map((r) => [r.file, r.line, r.usage]),
           used ? [[app, 3, 'jsx']] : [],
         )
@@ -262,8 +263,13 @@ for (const [id, policy, path] of [
     writeFileSync(join(root, 'packages/two/package.json'), 'invalid JSON must never be read')
     const { file, reads } = restricted(root, policy, path, ['workspace.tsx', 'packages/one'])
     const graph = parse(readFileSync(file, 'utf8')).snapshot
-    assert.deepEqual(request(graph, 'workspace.tsx'), ['unresolved', null, 'incomplete-workspace'])
-    assert.deepEqual(
+    expectValue('resolve.request', request(graph, 'workspace.tsx'), [
+      'unresolved',
+      null,
+      'incomplete-workspace',
+    ])
+    expectValue(
+      'resolve.reads',
       reads.sort(),
       ['package.json', 'packages/one/package.json', one, 'workspace.tsx'].sort(),
     )
@@ -284,12 +290,13 @@ await test('F27 · pnpm discovery reads only member manifests and selected sourc
     observe: (file) => reads.push(file),
     finish: () => null,
   })
-  assert.deepEqual(request(snapshot, 'workspace.tsx'), [
+  expectValue('resolve.request', request(snapshot, 'workspace.tsx'), [
     'unresolved',
     null,
     'ambiguous-workspace-member',
   ])
-  assert.deepEqual(
+  expectValue(
+    'resolve.reads',
     reads.sort(),
     [
       'package.json',

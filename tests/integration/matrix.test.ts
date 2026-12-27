@@ -1,4 +1,4 @@
-import { test } from 'node:test'
+import { test, expectValue } from '../contracts/scenario.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -15,7 +15,8 @@ await test('R02/R15 · private declarations, shadowing, occurrence IDs, and immu
   assert.deepEqual(summary.diagnostics, [])
   const file = 'lib/index.tsx'
   const rendered = refs(s, file, 'Button')
-  assert.deepEqual(
+  expectValue(
+    'refs.occurrences',
     rendered.direct.map((r) => r.ownerName),
     ['privateButton', 'Twice', 'Twice'],
   )
@@ -28,7 +29,7 @@ await test('R02/R15 · private declarations, shadowing, occurrence IDs, and immu
   assert.deepEqual(hit.pages, [])
   assert(hit.diagnostics.some((d) => d.code === 'unknown-page'))
   const offline = isolated(s)
-  assert.deepEqual(offline('refs', '--file', file, '--symbol', 'Button'), rendered)
+  expectValue('offline.replay', offline('refs', '--file', file, '--symbol', 'Button'), rendered)
   assert.deepEqual(
     offline('impact', '--file', 'pages.tsx', '--symbol', 'privateButton'),
     impact(s, 'pages.tsx', 'privateButton'),
@@ -46,24 +47,30 @@ await test('R02/R15 · private declarations, shadowing, occurrence IDs, and immu
   )
   assert.deepEqual(findReferences(g, id, 'jsx'), [all[0]])
   assert.deepEqual(findReferences(g, id), all)
-  assert.deepEqual(
+  expectValue(
+    'components.target',
     page(s, '/pair').direct.map((r) => r.id),
     [all[0]?.id],
   )
   const edge = g.outbound(id)
   assert.equal(edge.length, 1)
   assert.equal(edge[0]?.rules.length, 2)
+  expectValue(
+    'reader.rules',
+    edge[0]?.rules.map((rule) => g.reference(rule.evidence).usage),
+    uses.pair,
+  )
 })
 
 await test('R16/R18 · sibling values, directory index, type-only and execution-only imports', () => {
   const s = build('samples/usage-kinds').file
-  assert.deepEqual(impact(s, 'lib/index.tsx', 3).pages, uses.amount)
+  expectValue('resolve.index', impact(s, 'lib/index.tsx', 3).pages, uses.amount)
   assert.deepEqual(impact(s, 'lib\\index.tsx', 4).pages, uses.date)
   assert.deepEqual(
     refs(s, 'lib/index.tsx', 'amount').direct.map((r) => r.line),
     [7],
   )
-  assert.equal(refs(s, 'lib/index.tsx', 'unused').status, 'zero')
+  expectValue('space.requests', refs(s, 'lib/index.tsx', 'unused').status, 'zero')
   const g = parse(readFileSync(s, 'utf8'))
   assert(g.snapshot.requests.some((r) => r.kind === 'side-effect' && r.target === 'lib/index.tsx'))
   assert.deepEqual([...new Set(g.snapshot.requests.map((r) => r.target))], ['lib/index.tsx'])
@@ -85,7 +92,8 @@ await test('Barrel precedence, same-origin diamond, cycles, ambiguity and defaul
     result.direct.map((r) => r.ownerName),
     barrels.users,
   )
-  assert.deepEqual(
+  expectValue(
+    'link.diamond',
     result.forwards.filter((f) => f.file === 'diamond.js').map((f) => f.line),
     [1, 2],
   )
@@ -99,7 +107,8 @@ await test('R13 · converging paths terminate with one explanation per root and 
   assert.deepEqual(hit.pages, cycles.pages)
   assert.equal(hit.stats.states, cycles.states)
   assert.equal(hit.stats.paths, 1)
-  assert.deepEqual(
+  expectValue(
+    'impact.explanation',
     hit.paths[0]?.path.map((p) => p.symbol.name),
     cycles.path,
   )
@@ -108,7 +117,7 @@ await test('R13 · converging paths terminate with one explanation per root and 
   const merged = impactOf(g, inputs)
   assert.equal(merged.paths.length, 2)
   assert.equal(merged.origins.length, 3)
-  assert.deepEqual(merged.pages, cycles.pages)
+  expectValue('impact.pages', merged.pages, cycles.pages)
   assert.equal(merged.stats.states, 5)
   assert.equal(merged.stats.edges, 6)
   for (const input of inputs) {
@@ -133,8 +142,18 @@ await test('Hotspot with 24 diamonds visits linear states, without enumerating p
   lines.push('const Page=()=>x24', 'const route=<Route path="/hot" element={<Page/>}/>')
   writeFileSync(join(root, 'hot.tsx'), lines.join('\n'))
   const hit = impact(build(root).file, 'hot.tsx', 'x0')
-  assert.deepEqual(hit.pages, ['/hot'])
+  expectValue('impact.explanation', hit.pages, ['/hot'])
   assert.equal(hit.stats.states, 174)
   assert.equal(hit.stats.paths, 1)
   assert.equal(hit.paths[0]?.path.length, 50)
+  const path = hit.paths[0].path
+  for (let i = 1; i <= 24; i++) {
+    const arm = path[i * 2 - 1]!
+    assert(['a' + i, 'b' + i].includes(arm.symbol.name))
+    expectValue(
+      'impact.explanation',
+      [arm.via?.line, path[i * 2]?.symbol.name, path[i * 2]?.via?.line],
+      [2 * i, 'x' + i, 2 * i + 1],
+    )
+  }
 })

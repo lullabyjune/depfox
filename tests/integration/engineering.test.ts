@@ -1,4 +1,4 @@
-import { test } from 'node:test'
+import { test, expectValue } from '../contracts/scenario.mjs'
 import assert from 'node:assert/strict'
 import { ESLint } from 'eslint'
 import { build } from 'esbuild'
@@ -15,15 +15,19 @@ await test('Actual ESLint branch rules apply to syntax only', async () => {
     'if(x) a(); else if(y)b()',
     'function f(){if(x)return 1;else return 2}',
   ]) {
-    assert((await rules(s)).includes('no-restricted-syntax'))
+    expectValue('lint.branches', (await rules(s)).includes('no-restricted-syntax'), true)
   }
   assert((await rules('x ? y : z ? a : b')).includes('no-nested-ternary'))
-  assert.deepEqual(await rules('function f(x){if(x)return "else"; return 0} // else if\nf(1)'), [])
+  expectValue(
+    'lint.branches',
+    await rules('function f(x){if(x)return "else"; return 0} // else if\nf(1)'),
+    [],
+  )
 })
 await test('File and function limits exclude comments and blank lines', async () => {
   const body = (lines: number) => '// comment\n\n' + 'console.log(1)\n'.repeat(lines)
-  assert.deepEqual(await rules(body(300)), [])
-  assert.deepEqual(await rules(body(301)), ['max-lines'])
+  expectValue('lint.lines', await rules(body(300)), [])
+  expectValue('lint.lines', await rules(body(301)), ['max-lines'])
   for (const open of ['function f(){', 'const f=()=>{', 'class C{m(){']) {
     const wrap = (n: number) => open + '\n' + body(n - 2) + (open.startsWith('class') ? '}}' : '}')
     assert(!(await rules(wrap(60))).includes('max-lines-per-function'))
@@ -41,6 +45,19 @@ await test('Core bundles independently. Offline CLI has no producer, Git or Babe
       metafile: true,
       external: ['./producer.js', './consumers/*.js'],
     })
+    const inputs = Object.keys(result.metafile.inputs).map((path) =>
+      relative(resolve('.'), path).replaceAll('\\', '/'),
+    )
+    expectValue(
+      'offline.boundary',
+      inputs.filter((p) =>
+        /packages\/(engine|provider-git|consumers|query|plugin-react-routes|language-javascript)\/|@babel\//.test(
+          p,
+        ),
+      ),
+      [],
+    )
+    assert(inputs.includes('packages/' + entry))
     for (const path of Object.keys(result.metafile.inputs)) {
       const file = relative(resolve('.'), path).replaceAll('\\', '/')
       assert(

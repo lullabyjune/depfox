@@ -1,0 +1,152 @@
+{
+  "routes": {
+    "/orders": "SecuredOrder",
+    "/discount": "DiscountPage",
+    "/summary": "SummaryPage",
+    "/audit": "AuditPage",
+    "/fixed": "ContractPage",
+    "/currency": "CurrencyPage",
+    "/preview": "PreviewPage",
+    "/custom": "CustomPage",
+    "/delivery": "DeliveryPage",
+    "/claims": "ClaimsPage",
+    "/insurance": "InsurancePage",
+    "/payout": "PayoutPage",
+    "/returns": "ReturnsPage",
+    "/statement": "StatementPage",
+    "/credit": "CreditPage"
+  },
+  "declaration": {
+    "channelPages": {
+      "sales": ["/currency", "/custom", "/discount", "/fixed", "/orders", "/preview", "/summary"],
+      "rebates": ["/claims"],
+      "freight": ["/delivery"],
+      "insurance": ["/insurance"],
+      "duties": ["/statement"],
+      "settlement": ["/payout"],
+      "returns": ["/returns"],
+      "credit": ["/credit"]
+    },
+    "orders": [
+      "/currency",
+      "/custom",
+      "/discount",
+      "/fixed",
+      "/orders",
+      "/preview",
+      "/summary"
+    ],
+    "lanes": [
+      {
+        "packages": [
+          "sales",
+          "rebates"
+        ],
+        "consumers": [
+          "/claims",
+          "/currency",
+          "/custom",
+          "/discount",
+          "/fixed",
+          "/orders",
+          "/preview",
+          "/summary"
+        ]
+      },
+      {
+        "packages": [
+          "freight",
+          "insurance"
+        ],
+        "consumers": [
+          "/delivery",
+          "/insurance"
+        ]
+      },
+      {
+        "packages": [
+          "duties",
+          "settlement"
+        ],
+        "consumers": [
+          "/payout",
+          "/statement"
+        ]
+      },
+      {
+        "packages": [
+          "credit",
+          "returns"
+        ],
+        "consumers": [
+          "/credit",
+          "/returns"
+        ]
+      }
+    ],
+    "useOrderDetail": [
+      "OrderDetail",
+      "DiscountPage",
+      "SummaryPage",
+      "ContractPage",
+      "CurrencyPage",
+      "PreviewPage",
+      "CustomPage"
+    ],
+    "Money": [
+      "OrderDetail",
+      "DiscountPage",
+      "SummaryPage",
+      "SummaryPage",
+      "ContractPage",
+      "PreviewPage"
+    ],
+    "withPermission": [
+      "/orders",
+      "/payout"
+    ],
+    "withAudit": [
+      "/orders"
+    ]
+  },
+  "pureEdits": [
+    {
+      "name": "netAmount",
+      "before": "Math.round(gross)",
+      "after": "Math.round(gross) + 1",
+      "confirmed": [
+        "/orders",
+        "/preview",
+        "/summary"
+      ],
+      "potential": [
+        "/custom"
+      ],
+      "exclude": [
+        "/audit",
+        "/currency",
+        "/discount",
+        "/fixed"
+      ]
+    },
+    {
+      "name": "campaignSaving",
+      "before": "Math.floor(gross / 20)",
+      "after": "Math.floor(gross / 10)",
+      "confirmed": [
+        "/discount"
+      ],
+      "potential": [
+        "/custom"
+      ],
+      "exclude": [
+        "/audit",
+        "/currency",
+        "/fixed",
+        "/orders",
+        "/preview",
+        "/summary"
+      ]
+    }
+  ]
+}

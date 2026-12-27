@@ -1,0 +1,674 @@
+{
+  "date": "2026-12-27",
+  "candidate": "0.1.0-alpha.2",
+  "platform": "win32",
+  "node": "v22.22.3",
+  "tarballSha256": "79C669982EC22D5BE21688CB01A92CF76AEBD0CA7864CF8DB3F92A17F704CDDC",
+  "regression": {
+    "workspaceOnly": {
+      "unit": 49,
+      "faults": 34
+    },
+    "equivalentOnInstalled": {
+      "integration": 125,
+      "behavior": 192,
+      "esm": 1876,
+      "realworld": 2,
+      "corpus": 51448
+    }
+  },
+  "order": {
+    "declarations": "declaration-checks-passed",
+    "offlineWorkflows": 1024,
+    "internalOrigins": 2048,
+    "amountControls": [
+      "netAmount/dynamic-access",
+      "netAmount/upstream-rest",
+      "netAmount/shadowed-audit",
+      "netAmount/sibling-price",
+      "netAmount/unrelated-tenant",
+      "netAmount/different-sites",
+      "netAmount/origin-only",
+      "netAmount/summary-only",
+      "campaignSaving/dynamic-access",
+      "campaignSaving/upstream-rest",
+      "campaignSaving/shadowed-audit",
+      "campaignSaving/sibling-price",
+      "campaignSaving/unrelated-tenant",
+      "campaignSaving/different-sites",
+      "campaignSaving/origin-only",
+      "campaignSaving/summary-only"
+    ],
+    "strictDiagnosticsExit": 1,
+    "strictPrecisionExit": 1,
+    "missingWarnings": [
+      "netAmount",
+      "campaignSaving"
+    ],
+    "changes": [
+      {
+        "name": "netAmount",
+        "line": 7,
+        "pages": [
+          "/currency",
+          "/custom",
+          "/discount",
+          "/fixed",
+          "/orders",
+          "/preview",
+          "/summary"
+        ],
+        "confirmed": [
+          "/orders",
+          "/preview",
+          "/summary"
+        ],
+        "potential": [
+          "/custom"
+        ],
+        "missing": [],
+        "extras": [
+          "/currency",
+          "/discount",
+          "/fixed"
+        ],
+        "uncertain": [
+          "/custom"
+        ],
+        "status": "matched",
+        "diagnostics": []
+      },
+      {
+        "name": "campaignSaving",
+        "line": 10,
+        "pages": [
+          "/currency",
+          "/custom",
+          "/discount",
+          "/fixed",
+          "/orders",
+          "/preview",
+          "/summary"
+        ],
+        "confirmed": [
+          "/discount"
+        ],
+        "potential": [
+          "/custom"
+        ],
+        "missing": [],
+        "extras": [
+          "/currency",
+          "/fixed",
+          "/orders",
+          "/preview",
+          "/summary"
+        ],
+        "uncertain": [
+          "/custom"
+        ],
+        "status": "matched",
+        "diagnostics": []
+      }
+    ]
+  },
+  "operations": {
+    "equivalentOnInstalled": true,
+    "files": 1074,
+    "symbols": 19581,
+    "mergedEdges": 78037,
+    "source": {
+      "screens": 34,
+      "checkedOrigins": 25,
+      "sites": 120,
+      "cycle": [
+        "packages/reviewdesk/tier.ts#approvalTier",
+        "packages/recovery/escalate.ts#escalate",
+        "packages/carriage/appeal.ts#carrierAppeal"
+      ]
+    },
+    "workflows": {
+      "profile": "daily",
+      "books": 8,
+      "modules": 1024,
+      "transitions": 2088,
+      "fieldDiamonds": 4096,
+      "reviewDiamonds": 1000,
+      "crossPackageCycles": 32,
+      "maxCodeLines": 1797,
+      "book": {
+        "lines": 1797,
+        "imports": 128,
+        "exports": 129
+      }
+    },
+    "periods": [
+      [
+        "/ledger/carrier",
+        "duties",
+        "review079",
+        38
+      ],
+      [
+        "/ledger/carrier",
+        "freight",
+        "review063",
+        38
+      ],
+      [
+        "/ledger/chargeback",
+        "credit",
+        "review095",
+        44
+      ],
+      [
+        "/ledger/chargeback",
+        "insurance",
+        "review111",
+        45
+      ],
+      [
+        "/ledger/refund",
+        "returns",
+        "review031",
+        25
+      ],
+      [
+        "/ledger/refund",
+        "sales",
+        "review047",
+        25
+      ],
+      [
+        "/ledger/reserve",
+        "rebates",
+        "review111",
+        31
+      ],
+      [
+        "/ledger/reserve",
+        "settlement",
+        "review015",
+        32
+      ]
+    ],
+    "observationsPerVersion": 1723,
+    "observationsPerRun": 32737,
+    "orderedBusinessPairsPerVersion": 625,
+    "unorderedBusinessPairsByPageOverlap": {
+      "empty": 47,
+      "disjoint": 63,
+      "same": 20,
+      "nested": 137,
+      "partial": 33
+    },
+    "workflowDistributionOnly": {
+      "distinct": 12,
+      "partial": 142336,
+      "pairs": 523776
+    },
+    "changes": [
+      {
+        "label": "refundPrincipal",
+        "selectors": [
+          {
+            "file": "packages/recovery/refund.ts",
+            "line": 15,
+            "end": 15
+          }
+        ],
+        "pages": [
+          "/finance/escalations",
+          "/finance/reconcile",
+          "/finance/tax",
+          "/ops/batch",
+          "/ops/queue",
+          "/ops/review",
+          "/refund/case",
+          "/refund/quote",
+          "/refund/receipt"
+        ],
+        "paths": 9
+      },
+      {
+        "label": "returnFreight",
+        "selectors": [
+          {
+            "file": "packages/carriage/pickup.ts",
+            "line": 7,
+            "end": 7
+          }
+        ],
+        "pages": [
+          "/finance/carriers",
+          "/finance/escalations",
+          "/finance/reconcile",
+          "/ops/dispatch",
+          "/ops/queue",
+          "/ops/review",
+          "/refund/case",
+          "/refund/pickup"
+        ],
+        "paths": 8
+      },
+      {
+        "label": "returnFreight+refundPrincipal",
+        "selectors": [
+          {
+            "file": "packages/carriage/pickup.ts",
+            "line": 7,
+            "end": 7
+          },
+          {
+            "file": "packages/recovery/refund.ts",
+            "line": 15,
+            "end": 15
+          }
+        ],
+        "pages": [
+          "/finance/carriers",
+          "/finance/escalations",
+          "/finance/reconcile",
+          "/finance/tax",
+          "/ops/batch",
+          "/ops/dispatch",
+          "/ops/queue",
+          "/ops/review",
+          "/refund/case",
+          "/refund/pickup",
+          "/refund/quote",
+          "/refund/receipt"
+        ],
+        "paths": 17
+      }
+    ],
+    "shared": [
+      "/finance/escalations",
+      "/finance/reconcile",
+      "/ops/queue",
+      "/ops/review",
+      "/refund/case"
+    ],
+    "variants": [
+      {
+        "id": "original",
+        "observations": 1723,
+        "changedWorkflowPages": 0,
+        "changedOtherChecksOutsidePairs": []
+      },
+      {
+        "id": "rename-local",
+        "observations": 1723,
+        "changedWorkflowPages": 0,
+        "changedOtherChecksOutsidePairs": []
+      },
+      {
+        "id": "transparent-barrel",
+        "observations": 1723,
+        "changedWorkflowPages": 0,
+        "changedOtherChecksOutsidePairs": []
+      },
+      {
+        "id": "same-binding-diamond",
+        "observations": 1723,
+        "changedWorkflowPages": 0,
+        "changedOtherChecksOutsidePairs": []
+      },
+      {
+        "id": "shadow-parameter",
+        "observations": 1723,
+        "changedWorkflowPages": 0,
+        "changedOtherChecksOutsidePairs": []
+      },
+      {
+        "id": "import-order",
+        "observations": 1723,
+        "changedWorkflowPages": 0,
+        "changedOtherChecksOutsidePairs": []
+      },
+      {
+        "id": "new-consumer",
+        "observations": 1723,
+        "changedWorkflowPages": 256,
+        "changedOtherChecksOutsidePairs": [
+          "batch:forward",
+          "batch:repeat",
+          "batch:reverse",
+          "impact:refundPrincipal",
+          "impact:salesBridge",
+          "refs:refundPrincipal"
+        ]
+      },
+      {
+        "id": "remove-consumer",
+        "observations": 1723,
+        "changedWorkflowPages": 256,
+        "changedOtherChecksOutsidePairs": [
+          "batch:forward",
+          "batch:repeat",
+          "batch:reverse",
+          "impact:refundPrincipal",
+          "impact:salesBridge",
+          "refs:refundPrincipal"
+        ]
+      },
+      {
+        "id": "exchange-consumers",
+        "observations": 1723,
+        "changedWorkflowPages": 512,
+        "changedOtherChecksOutsidePairs": [
+          "impact:freightBridge",
+          "impact:refundPrincipal",
+          "impact:returnFreight",
+          "impact:salesBridge",
+          "refs:refundPrincipal",
+          "refs:returnFreight"
+        ]
+      },
+      {
+        "id": "lose-diamond-arm",
+        "observations": 1723,
+        "changedWorkflowPages": 0,
+        "changedOtherChecksOutsidePairs": [
+          "refs:returnFreight"
+        ]
+      },
+      {
+        "id": "switch-badge",
+        "observations": 1723,
+        "changedWorkflowPages": 0,
+        "changedOtherChecksOutsidePairs": [
+          "impact:customerBadge",
+          "impact:merchantBadge",
+          "jsx:/refund/quote",
+          "refs:customerBadge",
+          "refs:merchantBadge"
+        ]
+      },
+      {
+        "id": "repeat-jsx",
+        "observations": 1723,
+        "changedWorkflowPages": 0,
+        "changedOtherChecksOutsidePairs": [
+          "jsx:/refund/quote",
+          "refs:Money"
+        ]
+      },
+      {
+        "id": "activate-legacy",
+        "observations": 1723,
+        "changedWorkflowPages": 0,
+        "changedOtherChecksOutsidePairs": [
+          "batch:forward",
+          "batch:reverse",
+          "impact:legacyCeiling",
+          "refs:legacyCeiling"
+        ]
+      },
+      {
+        "id": "review-reuse",
+        "observations": 1723,
+        "changedWorkflowPages": 0,
+        "changedOtherChecksOutsidePairs": [
+          "batch:forward",
+          "batch:reverse",
+          "impact:approvalTier",
+          "impact:carrierAppeal",
+          "impact:escalate",
+          "refs:approvalTier"
+        ]
+      },
+      {
+        "id": "archive-import",
+        "observations": 1723,
+        "changedWorkflowPages": 0,
+        "changedOtherChecksOutsidePairs": [
+          "batch:forward",
+          "batch:reverse",
+          "impact:manualOverride",
+          "refs:manualOverride"
+        ]
+      },
+      {
+        "id": "same-cycle-binding",
+        "observations": 1723,
+        "changedWorkflowPages": 0,
+        "changedOtherChecksOutsidePairs": [
+          "periods"
+        ]
+      },
+      {
+        "id": "period-correction",
+        "observations": 1723,
+        "changedWorkflowPages": 64,
+        "changedOtherChecksOutsidePairs": [
+          "periods"
+        ]
+      },
+      {
+        "id": "local-memo",
+        "observations": 1723,
+        "changedWorkflowPages": 0,
+        "changedOtherChecksOutsidePairs": [
+          "impact:Money",
+          "impact:RenderAmount",
+          "impact:ReviewPanel",
+          "impact:ReviewProvider",
+          "impact:approvalTier",
+          "impact:carrierAppeal",
+          "impact:claimBudget",
+          "impact:coveredPickup",
+          "impact:customerBadge",
+          "impact:escalate",
+          "impact:freightBridge",
+          "impact:legacyCeiling",
+          "impact:manualOverride",
+          "impact:merchantBadge",
+          "impact:reduceReview",
+          "impact:refundPrincipal",
+          "impact:reserveBatch",
+          "impact:returnFreight",
+          "impact:salesBridge",
+          "impact:selectActions",
+          "impact:taxCredit",
+          "impact:useClaimLedger",
+          "impact:useDecision",
+          "impact:useRefundCase",
+          "impact:withReviewDesk",
+          "refs:ReviewProvider"
+        ]
+      },
+      {
+        "id": "jsx-member",
+        "observations": 1723,
+        "changedWorkflowPages": 0,
+        "changedOtherChecksOutsidePairs": [
+          "impact:Money",
+          "impact:RenderAmount",
+          "impact:ReviewPanel",
+          "impact:ReviewProvider",
+          "impact:approvalTier",
+          "impact:carrierAppeal",
+          "impact:claimBudget",
+          "impact:coveredPickup",
+          "impact:customerBadge",
+          "impact:escalate",
+          "impact:freightBridge",
+          "impact:legacyCeiling",
+          "impact:manualOverride",
+          "impact:merchantBadge",
+          "impact:reduceReview",
+          "impact:refundPrincipal",
+          "impact:reserveBatch",
+          "impact:returnFreight",
+          "impact:salesBridge",
+          "impact:selectActions",
+          "impact:taxCredit",
+          "impact:useClaimLedger",
+          "impact:useDecision",
+          "impact:useRefundCase",
+          "impact:withReviewDesk"
+        ]
+      }
+    ],
+    "controls": [
+      "unexpected-workflow-edit",
+      "unchanged-source",
+      "unchanged-result",
+      "wrong-consumer"
+    ],
+    "workspaceMutations": [
+      {
+        "id": "ignore-export-package",
+        "variant": "same-cycle-binding",
+        "witness": "periods",
+        "assertion": "period binding",
+        "control": "passed",
+        "status": "detected"
+      },
+      {
+        "id": "first-origin-evidence",
+        "variant": "original",
+        "witness": "pair:refundPrincipal+returnFreight",
+        "assertion": "impact direct sites",
+        "control": "passed",
+        "status": "detected"
+      },
+      {
+        "id": "hide-contract-warning",
+        "variant": "period-correction",
+        "witness": "flow:sales/048",
+        "assertion": "contract warnings",
+        "control": "passed",
+        "status": "detected"
+      },
+      {
+        "id": "joint-attribution",
+        "variant": "exchange-consumers",
+        "witness": "pair:refundPrincipal+returnFreight",
+        "assertion": "pages by origin",
+        "control": "passed",
+        "status": "detected"
+      },
+      {
+        "id": "first-selector",
+        "variant": "original",
+        "witness": "batch:repeat",
+        "assertion": "origin count",
+        "control": "passed",
+        "status": "detected"
+      },
+      {
+        "id": "first-predecessor",
+        "variant": "original",
+        "witness": "pair:refundPrincipal+returnFreight",
+        "assertion": "pages by origin",
+        "control": "passed",
+        "status": "detected"
+      },
+      {
+        "id": "terminal-as-origin",
+        "variant": "original",
+        "witness": "impact:reduceReview",
+        "assertion": "paths by origin",
+        "control": "passed",
+        "status": "detected"
+      },
+      {
+        "id": "no-cross-package",
+        "variant": "review-reuse",
+        "witness": "impact:carrierAppeal",
+        "assertion": "impact pages",
+        "control": "passed",
+        "status": "detected"
+      },
+      {
+        "id": "discard-graph-gap",
+        "variant": "jsx-member",
+        "witness": "impact:refundPrincipal",
+        "assertion": "query status",
+        "control": "passed",
+        "status": "detected"
+      },
+      {
+        "id": "binding-used",
+        "variant": "original",
+        "witness": "refs:legacyCeiling",
+        "assertion": "import binding",
+        "control": "passed",
+        "status": "detected"
+      },
+      {
+        "id": "hide-star",
+        "variant": "transparent-barrel",
+        "witness": "refs:refundPrincipal",
+        "assertion": "public forwarding",
+        "control": "passed",
+        "status": "detected"
+      },
+      {
+        "id": "one-ref-per-line",
+        "variant": "repeat-jsx",
+        "witness": "refs:Money",
+        "assertion": "direct use sites",
+        "control": "passed",
+        "status": "detected"
+      },
+      {
+        "id": "lose-aliased-read",
+        "variant": "original",
+        "witness": "refs:refundPrincipal",
+        "assertion": "direct use sites",
+        "control": "passed",
+        "status": "detected"
+      },
+      {
+        "id": "same-display-name",
+        "variant": "switch-badge",
+        "witness": "jsx:/refund/quote",
+        "assertion": "render sites",
+        "control": "passed",
+        "status": "detected"
+      },
+      {
+        "id": "single-render",
+        "variant": "original",
+        "witness": "jsx:/finance/reconcile",
+        "assertion": "render sites",
+        "control": "passed",
+        "status": "detected"
+      },
+      {
+        "id": "props-as-render",
+        "variant": "original",
+        "witness": "jsx:/ops/review",
+        "assertion": "render sites",
+        "control": "passed",
+        "status": "detected"
+      },
+      {
+        "id": "shadowed-const",
+        "variant": "original",
+        "witness": "impact:claimBudget",
+        "assertion": "impact pages",
+        "control": "passed",
+        "status": "detected"
+      }
+    ],
+    "independentReplay": {
+      "mutants": 17,
+      "testedVariants": [
+        "original",
+        "transparent-barrel",
+        "exchange-consumers",
+        "switch-badge",
+        "repeat-jsx",
+        "review-reuse",
+        "same-cycle-binding",
+        "period-correction",
+        "jsx-member"
+      ],
+      "matchesFullRun": true
+    }
+  }
+}

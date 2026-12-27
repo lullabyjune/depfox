@@ -2,29 +2,17 @@ import type { NodePath } from '@babel/traverse'
 import * as t from '@babel/types'
 import type { ReferenceId, Reference } from '@depfox/core'
 import type { Module } from './declarations.ts'
-
-function erased(path: NodePath) {
-  if (
-    path.isTSType() ||
-    path.isTSInterfaceBody() ||
-    path.isTSExpressionWithTypeArguments() ||
-    path.isTSDeclareMethod() ||
-    path.isTSDeclareFunction() ||
-    (path.isTSModuleDeclaration() && path.node.declare)
-  )
-    return true
-  if (path.isClassProperty()) return Boolean(path.node.declare || path.node.abstract)
-  if (path.isClassDeclaration()) return Boolean(path.node.declare)
-  return false
-}
+import { erased, isTypeWrapper } from './typescript.ts'
 
 function readUsage(path: NodePath): Reference['usage'] {
   // Interface keys can contain ordinary expressions outside Babel's TSType
   // nodes. A computed object key inside "satisfies" still executes at runtime.
   if (path.findParent(erased)) return 'type'
+  while (path.parentPath && isTypeWrapper(path.parentPath.node)) path = path.parentPath
   const parent = path.parentPath
   if (parent?.isJSXOpeningElement()) return 'jsx'
-  if (parent?.isCallExpression() && path.key === 'callee') return 'call'
+  if ((parent?.isCallExpression() || parent?.isOptionalCallExpression()) && path.key === 'callee')
+    return 'call'
   if (
     (parent?.isMemberExpression() || parent?.isOptionalMemberExpression()) &&
     path.key === 'object'
@@ -37,6 +25,7 @@ function readUsage(path: NodePath): Reference['usage'] {
   return 'read'
 }
 
+// 未完成链接时，导入只携带本地绑定编号。跨文件目标只能由链接阶段填写。
 function sourceOf(mod: Module, local: string, typeUse: boolean) {
   const type = mod.types.get(local)
   const value = mod.values.get(local)
@@ -73,6 +62,10 @@ export function traceAlias(path: NodePath, name: string) {
   if (binding) return { local, initializers: [...initializers].reverse() }
 }
 
+/**
+ * 将出现位置归到顶层声明或模块写入。局部同名参数会遮蔽导入，
+ * 可证明未变化的别名则保留拼写和初始化证据，供挂载插件精确认领。
+ */
 export function reference(mod: Module, path: NodePath, name: string) {
   // Simple default captures belong to the export table, including erased
   // TS exports. Only references inside declarations/effects need an owner.

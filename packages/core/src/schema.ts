@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { SCHEMA_VERSION } from './model.ts'
 import type {
   Snapshot,
   Changes,
@@ -58,10 +59,11 @@ const history = z
       x.declaration.end >= x.line,
   )
 
-// Keep validator implementation types out of the installed TypeScript API.
+// 这里校验单条记录的形状、正整数行号与闭区间。依赖另一张表的约束交给 validate。
+// 对外只声明解码结果，避免 SDK 使用者需要安装校验库及其类型声明。
 type Decoder<T> = { parse(input: unknown): T }
 export const changeSchema: Decoder<Changes> = z.strictObject({
-  schemaVersion: z.literal(3),
+  schemaVersion: z.literal(SCHEMA_VERSION),
   snapshotId: name,
   base: name,
   mergeBase: name,
@@ -91,12 +93,17 @@ const reference = {
   local: name,
   spelling: name.optional(),
   aliasOf: refId.optional(),
+  dynamicReads: z
+    .array(z.strictObject({ line, end: line }))
+    .nonempty()
+    .optional(),
   usage: z.enum(['jsx', 'read', 'call', 'type', 'member']),
 }
 
+/** 读写两端共用的快照结构。未知字段也要报错，防止丢掉新版本的证据后继续查询。 */
 export const snapshotSchema: Decoder<Snapshot> = z.strictObject({
   meta: z.strictObject({
-    schemaVersion: z.literal(3),
+    schemaVersion: z.literal(SCHEMA_VERSION),
     snapshotId: name,
     revision: name.nullable(),
     roots: z.array(root).nonempty(),

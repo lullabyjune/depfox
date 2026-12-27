@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { test, expectValue } from '../contracts/scenario.mjs'
 import { open, consume } from '../../packages/cli/src/index.ts'
 import { build, type BuildPlugin } from '@depfox/engine'
 import { impact } from '@depfox/consumer-impact'
@@ -34,7 +34,7 @@ await test('Business producer and consumer exchange a mount contract with no Rea
   }
   const g = open(build(orders, ['.'], null, [custom]).snapshot)
   const file = 'src/ui/Button.tsx'
-  assert.deepEqual(impact(g, [{ file, name: 'Button' }]).pages, ['/company'])
+  expectValue('fact.mount', impact(g, [{ file, name: 'Button' }]).pages, ['/company'])
   assert.equal(components(g, '/company').direct[0]?.component?.name, 'InternalButton')
   const id = g.declarations(file)[0]!.id
   const occurrences = findReferences(g, id, 'jsx')
@@ -64,5 +64,5 @@ await test('A failed async consumer releases resources after its last use', asyn
     undefined,
   )
   await assert.rejects(query, /failed query/)
-  assert.deepEqual(order, ['run', 'dispose'])
+  expectValue('lifecycle.release', order, ['run', 'dispose'])
 })

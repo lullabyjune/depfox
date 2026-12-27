@@ -1,4 +1,4 @@
-import { test } from 'node:test'
+import { test, expectValue } from '../contracts/scenario.mjs'
 import assert from 'node:assert/strict'
 import { fixture as business } from './project.mjs'
 import { pathToFileURL } from 'node:url'
@@ -24,12 +24,21 @@ import {
   base,
 } from '../../samples/esm-edits/inputs.mjs'
 const starGraph = (source, files = {}) => business({ ...base, 'bar.js': source, ...files }).graph()
-function pages(g, sel, expected) {
-  assert.deepEqual(sorted(g.hit(sel).pages), sorted(expected))
+function pages(g, sel, expected, key = 'link.publicPages') {
+  const hit = g.hit(sel)
+  expectValue(key, sorted(hit.pages), sorted(expected))
+  assert.deepEqual(
+    hit.origins.map((o) => [o.input, o.pages]),
+    [[sel, sorted(expected)]],
+  )
 }
-function uncertain(hit) {
+function broken(hit, file, code) {
   assert.equal(hit.status, 'incomplete')
-  assert(hit.diagnostics.length > 0)
+  expectValue(
+    'link.brokenBranch',
+    hit.diagnostics.filter((d) => d.file === file && d.code === code).map((d) => d.line),
+    [1],
+  )
 }
 test('P01 star edit selects both publicly exposed names, excluding bypass and default', () => {
   const g = starGraph(star, {
@@ -65,14 +74,14 @@ test('P03 two disjoint star arms select consumers by line', () => {
 })
 test('P04 star with no consumers is known but unused', () => {
   const g = business({ 'bar.js': star, 'main.js': main }).graph()
-  assert.equal(g.uses(e).status, 'zero')
+  expectValue('link.unusedSlot', g.uses(e).status, 'zero')
   assert.equal(g.hit(e).status, 'zero')
 })
 test('P05 missing sibling through a nested star cannot establish a unique origin', () => {
   const g = starGraph(both, { 'a.js': star, 'b.js': "export * from './missing.js'" })
-  uncertain(g.hit(b))
-  assert.deepEqual(g.direct(b), [])
-  pages(g, b, [])
+  broken(g.hit(b), 'b.js', 'unresolved-request')
+  expectValue('link.brokenBranch', g.direct(b), [])
+  pages(g, b, [], 'link.brokenBranch')
 })
 test('P06 syntax-broken descendant cannot tunnel through a second star', () => {
   const g = starGraph(both, {
@@ -80,8 +89,8 @@ test('P06 syntax-broken descendant cannot tunnel through a second star', () => {
     'b.js': "export * from './bad.js'",
     'bad.js': 'export const =',
   })
-  uncertain(g.hit(b))
-  assert.deepEqual(g.direct(b), [])
+  broken(g.hit(b), 'bad.js', 'parse-error')
+  expectValue('link.brokenBranch', g.direct(b), [])
 })
 test('P07 explicit export shields the intended name from a broken sibling two levels down', () => {
   const g = starGraph("export * from './a.js'", {
@@ -90,7 +99,7 @@ test('P07 explicit export shields the intended name from a broken sibling two le
     'bad.js': 'export const =',
   })
   pages(g, b, ['/p'])
-  assert(g.hit(b).diagnostics.some((d) => d.file === 'bad.js' && d.code === 'parse-error'))
+  broken(g.hit(b), 'bad.js', 'parse-error')
 })
 test('P08 source and public export have distinct consumers even through a cycle', () => {
   const g = starGraph(star + "\nexport * from './loop.js'", {
@@ -114,7 +123,8 @@ test('P09 same binding, two public aliases through star remain independently que
 test('P10 star diamond records each branch but only one actual use and one path', () => {
   const g = starGraph(both, same)
   assert.deepEqual(g.direct(b), [['screen.tsx', 3, 'Page', 'jsx']])
-  assert.deepEqual(
+  expectValue(
+    'link.twoArms',
     sorted(
       g
         .uses(b)
@@ -133,7 +143,7 @@ test('P11 an uncertain star cannot erase a different name protected by an explic
   })
   pages(g, b, [])
   pages(g, decl('main.js', 'Badge'), ['/audit'])
-  uncertain(g.hit(b))
+  broken(g.hit(b), 'b.js', 'unresolved-request')
 })
 
 test('P12 default and named imports in one statement remain independent', () => {
@@ -148,7 +158,7 @@ test('P13 bare and empty imports produce no consumers of sibling values', () => 
     'main.js': main,
     'init.js': "import './main.js'; import {} from './main.js'",
   }).graph()
-  assert.equal(g.uses(b).status, 'zero')
+  expectValue('space.noRuntime', g.uses(b).status, 'zero')
   assert.deepEqual(g.direct(b), [])
 })
 test('P14 moving an explicit alias onto the declaration line must not hide the export evidence', () => {
@@ -172,7 +182,7 @@ test('P15 live default follows later reassignment', async () => {
   })
   const mod = await import(pathToFileURL(join(app.root, 'main.js')).href)
   assert.equal(mod.default, mod.Button)
-  pages(app.graph(), line('main.js', 4), ['/p', '/audit'])
+  pages(app.graph(), line('main.js', 4), ['/p', '/audit'], 'write.capture')
 })
 test('P16 a captured default is not changed by a later reassignment', async () => {
   const app = business({
@@ -182,5 +192,5 @@ test('P16 a captured default is not changed by a later reassignment', async () =
   })
   const mod = await import(pathToFileURL(join(app.root, 'main.js')).href)
   assert.notEqual(mod.default, mod.Button)
-  pages(app.graph(), line('main.js', 4), ['/p'])
+  pages(app.graph(), line('main.js', 4), ['/p'], 'write.capture')
 })

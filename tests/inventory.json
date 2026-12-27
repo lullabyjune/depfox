@@ -48,7 +48,12 @@
     "UT46": "A later spread can invalidate the path or the component independently",
     "UT47": "Replacement hunks keep both sides including an adjacent deletion",
     "UT48": "Selection keeps duplicate inputs separate while sharing their states",
-    "UT49": "Recognized fact contracts validate their data at the consumer boundary"
+    "UT49": "Recognized fact contracts validate their data at the consumer boundary",
+    "UT50": "Components distinguishes missing declarations in broken files from excluded files",
+    "UT51": "Dynamic keys retain call identity through local bindings and optional calls",
+    "UT52": "Dynamic read evidence must agree with the call and its propagation rule",
+    "UT53": "Awaited results and assignment patterns preserve only runtime key reads",
+    "UT54": "Conditional results and destructuring defaults track each possible provider once"
   },
   "integration": {
     "IT01": "A5 · a linked value cannot silently lose its origin, use and propagation",
@@ -94,7 +99,9 @@
     "IT41": "A7 · unrelated manifests, ambiguous names and denied root exports stay unlinked",
     "IT42": "B6 · a memory provider and a Git diff enter the same impact consumer",
     "IT43": "Fox Market · one offline snapshot distinguishes rates, exports and JSX aliases",
-    "IT44": "Fox Market · a missing payment entry leaves the refund path incomplete"
+    "IT44": "Fox Market · a missing payment entry leaves the refund path incomplete",
+    "IT45": "B7 · a dynamic result read affects its own call and keeps other origins clean",
+    "IT46": "R17 · Git options cannot invent a base or extend a change into a sibling page"
   },
   "realworld": {
     "RW01": "RealWorld · registration label vs other mounts, shared preview, attribution and replay",

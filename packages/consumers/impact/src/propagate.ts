@@ -16,6 +16,7 @@ type Evidence = {
 type Path = ReturnType<typeof trace>
 type Outcome = { paths: Path[]; issues: Diagnostic[] }
 
+// 仅在起点确实能到达该挂载时展开路径。via 记录进入当前声明的使用点，起点没有入边。
 function trace(g: GraphReader, root: State, next: Map<State, Transition>, mount: KnownMount) {
   const path = []
   let node = root
@@ -29,6 +30,8 @@ function trace(g: GraphReader, root: State, next: Map<State, Transition>, mount:
   }
 }
 
+// 正向遍历只存有效入边。即便汇合点已经展开，晚到的边也必须保留，
+// 否则第二个起点会失去共享下游的页面和诊断。
 function collect(g: GraphReader, roots: Set<State>) {
   const records = new Map<State, Evidence>()
   function record(s: State) {
@@ -48,6 +51,7 @@ function collect(g: GraphReader, roots: Set<State>) {
           continue
         }
         const { file, line, end } = fact
+        // 复用构图时的诊断对象，以便汇总时把同一提示合并一次。
         const existing = g.diagnostics.find(
           (d) => d.code === 'unknown-route' && d.file === file && d.line === line,
         )
@@ -66,8 +70,8 @@ function collect(g: GraphReader, roots: Set<State>) {
   return { records, stats }
 }
 
-// Keep every incoming hit, even after a state was expanded. A late root may
-// reach an already visited page or be downstream of another changed root.
+// 从有挂载或诊断的终点逐个反向搜索。每次搜索只保留首次发现的下一跳，
+// 既能在环中终止，也无需枚举菱形路径。换终点时即可释放上一张下一跳表。
 function explain(g: GraphReader, records: Map<State, Evidence>, roots: Set<State>) {
   const outcomes = new Map<State, Outcome>()
   for (const root of roots) outcomes.set(root, { paths: [], issues: [] })
@@ -81,6 +85,7 @@ function explain(g: GraphReader, records: Map<State, Evidence>, roots: Set<State
         outcome.issues.push(...record.issues)
         for (const mount of record.mounts) outcome.paths.push(trace(g, state, next, mount))
       }
+      // 命中一个起点后仍需向上游搜索，另一个起点可能经它到达同一终点。
       for (const step of records.get(state)!.incoming) {
         if (queue.has(step.from)) continue
         next.set(step.from, step)
@@ -91,6 +96,7 @@ function explain(g: GraphReader, records: Map<State, Evidence>, roots: Set<State
   return outcomes
 }
 
+/** 联合结果按声明和 URL 去重。逐起点的路径仍对应具体的挂载事实。 */
 export function propagate(
   g: GraphReader,
   roots: Set<State>,
@@ -107,9 +113,13 @@ export function propagate(
   const files = [
     ...new Set([...symbols.map((s) => s.file), ...paths.map((p) => p.mount.file)]),
   ].sort()
-  const widened = [...records.values()].flatMap((record) =>
-    record.issues.filter((i) => i.code === 'member-widened'),
-  )
+  const warnings = new Set<Diagnostic>()
+  for (const record of records.values()) {
+    for (const issue of record.issues) {
+      if (issue.code === 'member-widened') warnings.add(issue)
+    }
+  }
+  const widened = [...warnings]
   return {
     outcomes,
     result: { files, symbols, pages, paths, widened, stats: { ...stats, paths: paths.length } },

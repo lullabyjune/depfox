@@ -8,6 +8,7 @@ import { contains, Discovery } from './discovery.ts'
 
 const extensions = ['.ts', '.tsx', '.js', '.jsx', '.mts', '.mjs', '.cts', '.cjs']
 export const hash = (data: string) => createHash('sha256').update(data).digest('hex')
+/** 使用仓库相对路径作为跨平台身份，拒绝能跳出工作区的调用方输入。 */
 export function normalize(path: string) {
   const key = posix.normalize(path.replaceAll('\\', '/')).replace(/\/$/, '')
   if (!key || key === '..' || key.startsWith('../') || key.startsWith('/') || /^[a-z]:/i.test(key))
@@ -54,8 +55,8 @@ function membership(config: unknown) {
   const positive = patterns.filter((p) => !p.startsWith('!'))
   const include = picomatch(positive)
   const deny = picomatch(patterns.filter((p) => p.startsWith('!')).map((p) => p.slice(1)))
-  // With "packages/*", visit packages and its member directories only.
-  // A recursive pattern explicitly allows deeper manifest discovery.
+  // packages/* 只需要访问 packages 和直接成员。只有递归模式才允许
+  // 继续向下寻找清单，避免误读成员内部独立项目的 package.json。
   const branches = positive.map((pattern) => {
     const { base, isGlobstar } = picomatch.scan(pattern, { tokens: true })
     const depth = isGlobstar ? Infinity : pattern.split('/').length
@@ -125,6 +126,8 @@ export function plan(
   }
 }
 
+// 精确路径优先，其次尝试源码扩展名、目录入口。这里使用全部已知候选，
+// 选中后再检查读取权限，否则缩小分析范围可能改变绑定身份。
 function resolveFile(candidates: Set<string>, path: string) {
   if (candidates.has(path)) return path
   const base = path.replace(/\.(m|c)?js$/, '')
@@ -208,6 +211,8 @@ export function resolveRequests(
   project: Project,
   plugins: Pick<TaskPlugins<unknown>, 'resolve'>,
 ) {
+  // 解析依赖导入文件的目录和所属包。相同文件的相同请求共享决议，
+  // 诊断仍按各次出现的源码位置生成，方便逐处核查。
   const results = new Map<string, { answer: Answer; message: string }>()
   for (const row of graph.requests) {
     const { file, line, end, specifier } = row

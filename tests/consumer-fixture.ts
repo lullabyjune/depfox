@@ -1,7 +1,7 @@
 import { open, finalize } from '@depfox/core'
 
 const meta = {
-  schemaVersion: 3,
+  schemaVersion: 4,
   snapshotId: 'pending',
   revision: 'head',
   target: 'default',

@@ -1,0 +1,3 @@
+# Copy to .npmrc for local use. Keep login credentials out of this template.
+registry=https://registry.npmjs.org/
+strict-ssl=true

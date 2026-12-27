@@ -1,4 +1,5 @@
 // 仅验证手写数据经 JSON 往返后仍能表达约定，不模拟 Babel、Link 或查询引擎。
+import assert from 'node:assert/strict'
 import type {
   CodeSymbol, Edge, EdgeId, ExportId, ExportLink, FactId, FileId, ImportId,
   LinkId, LocationId, Reference, ReferenceId, RequestId, Snapshot, SymbolId,
@@ -142,7 +143,9 @@ function check(condition: unknown, message: string): asserts condition {
 
 // 直接按样例中的键核对关系。仅本例采用连续 ID 与数组下标相同的布局。
 function checkTarget(data: Snapshot, target: string, source: SymbolId, path: string) {
-  const binding = data.resolutions.find(item => item.via === via && item.targets?.includes(target))
+  const bindings = data.resolutions.filter(item => item.via === via && item.targets?.includes(target))
+  check(bindings.length === 1, '同一目标应有唯一绑定')
+  const [binding] = bindings
   check(binding?.status === 'linked', '缺少导入绑定')
   const entry = data.links[binding.linkId]
   check(entry?.status === 'resolved' && entry.fileId === barrel && entry.source === source, '包出口串到了其他端')
@@ -151,6 +154,7 @@ function checkTarget(data: Snapshot, target: string, source: SymbolId, path: str
   check(step.exportId === star && step.next !== undefined, '丢失星号转发')
   const local = data.links[step.next]
   check(local?.status === 'resolved' && local.source === source, '转发链与最终声明不一致')
+  check(local.targets?.includes(target), '最终声明跨端')
   const request = data.requestTargets.find(item => item.requestId === forward && item.targets?.includes(target))
   check(request?.status === 'resolved' && request.fileId === local.fileId, '转发请求连接到错误文件')
   check(local.fileId === (target === web ? webFile : h5File), '同名出口在不同目标之间混淆')
@@ -160,13 +164,26 @@ function checkTarget(data: Snapshot, target: string, source: SymbolId, path: str
   check(edges.length === 1 && edges[0]?.to === orderPage, '影响边错误或误连 AuditPage')
   const rule = edges[0].rules[0]
   check(rule.targets?.length === 1 && rule.targets[0] === target, '传播条件丢失')
-  check(rule.evidence.join() === '0,1,2', '规则丢失直接引用')
+  const uses = rule.evidence.map(id => {
+    const ref = data.references.find(item => item.id === id)
+    check(ref && ref.via === via, '引用没有指向当前导入')
+    const location = data.locations[ref.location]
+    check(location, '引用缺少位置')
+    return [data.files[location.fileId]?.path, data.symbols[ref.owner]?.name, ref.usage, location.startLine]
+  })
+  check(new Set(rule.evidence).size === uses.length, '重复使用同一个引用')
+  assert.deepEqual(uses.sort(), [
+    ['apps/erp/orders.tsx', 'OrderPage', 'jsx', 4],
+    ['apps/erp/orders.tsx', 'OrderPage', 'jsx', 4],
+    ['apps/erp/orders.tsx', 'OrderPage', 'read', 5],
+  ], '订单页应有两次渲染和一次普通读取')
   const mounts = data.facts.filter(fact => fact.kind === 'web.mount' && fact.targets?.includes(target))
   check(mounts.length === 1 && mounts[0]?.data.path === path, '挂载跨端混淆')
   check(mounts[0].data.pageId === page && data.facts[page]?.symbolId === orderPage, '页面关联错误')
   const mount = mounts[0]
   check(mount.symbolId === orderPage && mount.location !== undefined, '挂载应描述页面组件')
-  check(data.locations[mount.location]?.fileId === routes, '挂载证据应在路由文件中')
+  const site = data.locations[mount.location]
+  check(site?.fileId === routes && site.startLine === 10, '挂载证据应在路由文件第十行')
 }
 
 // 仅反序列化上面已经通过类型检查的常量。正式读端还要校验不受信任的输入。
@@ -185,3 +202,14 @@ check(renders.length === 2 && new Set(renders.map(item => item.id)).size === 2, 
 check(renders.every(item => item.location === loc(5)), '同行位置丢失')
 checkTarget(reopened, web, webButton, '/erp/order')
 checkTarget(reopened, h5, h5Button, '/m/erp/order')
+
+// 保持各表的行数和可见名称不变，破坏证据对应关系。
+const verifyWeb = (data: Snapshot) => checkTarget(data, web, webButton, '/erp/order')
+const crossed = reopened.resolutions.map(row => ({ ...row, targets: [web] as const }))
+assert.throws(() => verifyWeb({ ...reopened, resolutions: crossed }), /唯一绑定/)
+const wrongOwner = reopened.references.map(ref =>
+  ref.id === refId(1) ? { ...ref, owner: auditPage } : ref)
+assert.throws(() => verifyWeb({ ...reopened, references: wrongOwner }), /订单页应有两次渲染/)
+const swapped = reopened.facts.map(row =>
+  row.kind === 'web.mount' ? { ...row, targets: [row.targets?.[0] === web ? h5 : web] as const } : row)
+assert.throws(() => verifyWeb({ ...reopened, facts: swapped }), /挂载跨端混淆/)

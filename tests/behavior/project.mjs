@@ -1,3 +1,4 @@
+import { verifyAnswer } from '../contracts/evidence.mjs'
 // Run against the selected distribution, including the JavaScript entry points.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
@@ -74,8 +75,13 @@ export function fixture(files) {
 
 function queries(snapshot) {
   const g = snapshot.read()
-  const hit = (sel) => impact(g, [sel])
-  const uses = (sel) => refs(g, [sel])
+  function query(consumer, sel) {
+    const result = consumer(g, [sel])
+    verifyAnswer(g.snapshot, result, [sel])
+    return result
+  }
+  const hit = (sel) => query(impact, sel)
+  const uses = (sel) => query(refs, sel)
   const direct = (sel) => uses(sel).direct.map((r) => [r.file, r.line, r.ownerName, r.usage])
   return { hit, uses, direct, query: snapshot.query, diff: snapshot.diff }
 }

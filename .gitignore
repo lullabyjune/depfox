@@ -10,11 +10,36 @@ coverage/
 .realworld/
 .depfox/
 *.log
+*.tgz
 
 # Local environment
 .env
 .env.*
 !.env.example
+.npmrc
+.npmrc.*
+!.npmrc.example
+
+# Local credentials, private keys and certificates
+.netrc
+_netrc
+.git-credentials
+.ssh/
+.aws/
+credentials.json
+service-account*.json
+id_rsa
+id_ecdsa
+id_ed25519
+*.key
+*.pem
+*.ppk
+*.p12
+*.pfx
+*.crt
+*.cer
+*.jks
+*.keystore
 
 # Editor and OS files
 .idea/

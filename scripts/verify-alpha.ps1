@@ -1,6 +1,8 @@
+param([string]$Destination = '.depfox')
+
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
-$dest = New-Item -ItemType Directory -Force -Path .depfox
+$dest = New-Item -ItemType Directory -Force -Path $Destination
 pnpm --filter depfox pack --pack-destination $dest.FullName
 $version = (Get-Content packages/cli/package.json -Raw | ConvertFrom-Json).version
 $archive = Join-Path $dest.FullName "depfox-$version.tgz"
@@ -14,6 +16,8 @@ try {
     $env:DEPFOX_CLI = Join-Path $install 'node_modules/depfox/dist/depfox.js'
     pnpm test:integration
     pnpm test:coverage
+    pnpm test:corpus
+    pnpm test:enterprise
     pnpm realworld
 } finally {
     $env:DEPFOX_CLI = $previous

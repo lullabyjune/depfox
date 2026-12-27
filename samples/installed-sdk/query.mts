@@ -28,11 +28,48 @@ export function check(json: string) {
     'renders',
     button.id,
   )
-  if (ids.length !== 1 || ids[0] !== result.direct[0]?.id)
-    throw new Error('Missing direct evidence')
-  if (impact(graph, selectors).pages.join() !== '/order') throw new Error('Unexpected impact')
-  if (components(graph, '/order').direct[0]?.component?.name !== 'InternalButton')
+  const direct = result.direct
+  if (
+    ids.length !== 1 ||
+    direct.length !== 1 ||
+    ids[0] !== direct[0]?.id ||
+    direct[0]?.source !== button.id ||
+    direct[0]?.file !== 'src/pages.tsx' ||
+    direct[0]?.ownerName !== 'InternalButton' ||
+    direct[0]?.line !== 3 ||
+    direct[0]?.usage !== 'jsx'
+  )
+    throw new Error('Wrong direct render')
+  const hit = impact(graph, selectors)
+  if (
+    hit.status !== 'matched' ||
+    hit.pages.length !== 1 ||
+    hit.pages[0] !== '/order' ||
+    hit.paths.length !== 1
+  )
+    throw new Error('Unexpected impact')
+  const path = hit.paths[0]!
+  if (
+    path.root !== button.id ||
+    path.mount.line !== 4 ||
+    path.path.map((n) => n.symbol.name).join('/') !== 'Button/InternalButton/OrderPage' ||
+    path.path[1]?.via?.id !== ids[0] ||
+    path.path[2]?.via?.line !== 5
+  )
+    throw new Error('Incorrect explanation')
+  const page = components(graph, '/order')
+  if (
+    page.direct.length !== 1 ||
+    page.direct[0]?.component?.name !== 'InternalButton' ||
+    page.direct[0]?.component?.id !== direct[0]?.owner ||
+    page.direct[0]?.line !== 5
+  )
     throw new Error('Wrong component')
+  if (
+    components(graph, '/not-mounted').status !== 'unknown-page' ||
+    refs(graph, [{ file: 'not-scanned.ts', name: 'Button' }]).status !== 'out-of-scope'
+  )
+    throw new Error('Missing query boundaries')
 }
 
 function rejectInvalidInput(g: GraphReader, r: Reference, request: ModuleRequest) {

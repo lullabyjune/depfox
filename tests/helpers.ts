@@ -1,3 +1,5 @@
+import type { ReadSnapshot } from '@depfox/core'
+import { verifyAnswer } from './contracts/evidence.mjs'
 import { mkdirSync, copyFileSync, cpSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -23,9 +25,13 @@ export function replace(root: string, file: string, find: string, replacement: s
   writeFileSync(path, before.replace(find, replacement))
 }
 export function invoke<T>(...args: string[]): T {
-  return JSON.parse(
+  const result: T = JSON.parse(
     execFileSync(process.execPath, [cli, ...args], { encoding: 'utf8', stdio: 'pipe' }),
   ) as T
+  const index = args.indexOf('--snapshot')
+  if (index >= 0)
+    verifyAnswer(JSON.parse(readFileSync(args[index + 1]!, 'utf8')) as ReadSnapshot, result)
+  return result
 }
 export function build(root: string, ...options: string[]) {
   const file = join(temporary(), 'graph.json')

@@ -1,0 +1,1976 @@
+{
+  "runDate": "2026-12-26",
+  "platform": "win32",
+  "arch": "x64",
+  "node": "v22.22.3",
+  "maxStringLength": 536870888,
+  "profiles": {
+    "pilot": {
+      "fields": 12,
+      "channels": 1,
+      "heapMiB": 8192,
+      "generatedSha256": "d3a05f77c38de374843592e24a91061f342d3e1b6f001ebd9fc4b4c7e7b102f6",
+      "source": {
+        "profile": "pilot",
+        "books": 8,
+        "modules": 1024,
+        "transitions": 2088,
+        "fieldDiamonds": 12288,
+        "reviewDiamonds": 1000,
+        "crossPackageCycles": 32,
+        "maxCodeLines": 1797,
+        "book": {
+          "lines": 1797,
+          "imports": 128,
+          "exports": 129
+        }
+      },
+      "stage": "written",
+      "parseAndResolve": {
+        "elapsedMs": 3855,
+        "peakKiB": 465696
+      },
+      "merged": {
+        "elapsedMs": 4068,
+        "peakKiB": 539612
+      },
+      "measured": {
+        "elapsedMs": 4144,
+        "peakKiB": 556440
+      },
+      "built": {
+        "elapsedMs": 6497,
+        "peakKiB": 1274424,
+        "parseMs": 3792.5231000000003,
+        "linkMs": 239.23819999999978
+      },
+      "characters": 71387628,
+      "finished": {
+        "elapsedMs": 6754,
+        "peakKiB": 1282328
+      },
+      "graph": {
+        "files": 1052,
+        "symbols": 52296,
+        "edges": 223345,
+        "total": 275641,
+        "kinds": {
+          "FunctionDeclaration": 51240,
+          "VariableDeclarator": 1056
+        },
+        "local": 87060,
+        "crossPackage": 133218,
+        "crossFileSamePackage": 3067,
+        "references": 228499,
+        "rules": 228474,
+        "diagnostics": 0,
+        "buckets": [
+          "0",
+          "1",
+          "2-4",
+          "5-16",
+          "17-64",
+          "65-256",
+          "257+"
+        ],
+        "incoming": {
+          "p50": 4,
+          "p95": 6,
+          "p99": 12,
+          "max": 128,
+          "buckets": [
+            24,
+            1044,
+            38107,
+            13113,
+            0,
+            8,
+            0
+          ]
+        },
+        "outgoing": {
+          "p50": 1,
+          "p95": 3,
+          "p99": 3,
+          "max": 13312,
+          "buckets": [
+            3,
+            26671,
+            25601,
+            3,
+            0,
+            0,
+            18
+          ]
+        },
+        "workspaces": {
+          "apps/admin": {
+            "files": 1,
+            "symbols": 4,
+            "edges": 9
+          },
+          "apps/customer": {
+            "files": 2,
+            "symbols": 11,
+            "edges": 28
+          },
+          "apps/merchant": {
+            "files": 1,
+            "symbols": 5,
+            "edges": 11
+          },
+          "packages/credit": {
+            "files": 130,
+            "symbols": 6531,
+            "edges": 27911
+          },
+          "packages/duties": {
+            "files": 130,
+            "symbols": 6531,
+            "edges": 27911
+          },
+          "packages/freight": {
+            "files": 130,
+            "symbols": 6531,
+            "edges": 27911
+          },
+          "packages/insurance": {
+            "files": 130,
+            "symbols": 6531,
+            "edges": 27911
+          },
+          "packages/kit": {
+            "files": 3,
+            "symbols": 4,
+            "edges": 2
+          },
+          "packages/order": {
+            "files": 4,
+            "symbols": 6,
+            "edges": 7
+          },
+          "packages/rebates": {
+            "files": 130,
+            "symbols": 6531,
+            "edges": 27911
+          },
+          "packages/returns": {
+            "files": 130,
+            "symbols": 6531,
+            "edges": 27911
+          },
+          "packages/sales": {
+            "files": 130,
+            "symbols": 6531,
+            "edges": 27911
+          },
+          "packages/settlement": {
+            "files": 130,
+            "symbols": 6531,
+            "edges": 27911
+          },
+          "packages/workflow": {
+            "files": 1,
+            "symbols": 18,
+            "edges": 0
+          }
+        },
+        "reachable": {
+          "mounts": 15,
+          "symbols": 52293,
+          "edges": 223330,
+          "total": 275623
+        }
+      },
+      "offline": {
+        "workflows": 1024,
+        "callers": 3112,
+        "openedMs": 2844,
+        "symbols": 52296,
+        "edges": 223345,
+        "fields": {
+          "diamonds": 12288,
+          "origins": 2048,
+          "references": 221184,
+          "edges": 217088
+        },
+        "business": [
+          {
+            "name": "useOrderDetail",
+            "uses": [
+              [
+                "ContractPage",
+                "apps/customer/orders.tsx",
+                26,
+                "call"
+              ],
+              [
+                "CurrencyPage",
+                "apps/customer/orders.tsx",
+                32,
+                "call"
+              ],
+              [
+                "CustomPage",
+                "apps/customer/orders.tsx",
+                43,
+                "call"
+              ],
+              [
+                "DiscountPage",
+                "apps/customer/orders.tsx",
+                15,
+                "call"
+              ],
+              [
+                "OrderDetail",
+                "apps/customer/orders.tsx",
+                6,
+                "call"
+              ],
+              [
+                "PreviewPage",
+                "apps/customer/orders.tsx",
+                37,
+                "call"
+              ],
+              [
+                "SummaryPage",
+                "apps/customer/orders.tsx",
+                20,
+                "call"
+              ]
+            ]
+          },
+          {
+            "name": "Money",
+            "uses": [
+              [
+                "ContractPage",
+                "apps/customer/orders.tsx",
+                28,
+                "jsx"
+              ],
+              [
+                "DiscountPage",
+                "apps/customer/orders.tsx",
+                16,
+                "jsx"
+              ],
+              [
+                "OrderDetail",
+                "apps/customer/orders.tsx",
+                9,
+                "jsx"
+              ],
+              [
+                "PreviewPage",
+                "apps/customer/orders.tsx",
+                38,
+                "jsx"
+              ],
+              [
+                "SummaryPage",
+                "apps/customer/orders.tsx",
+                22,
+                "jsx"
+              ],
+              [
+                "SummaryPage",
+                "apps/customer/orders.tsx",
+                22,
+                "jsx"
+              ]
+            ]
+          },
+          {
+            "name": "withPermission",
+            "pages": [
+              "/orders",
+              "/payout"
+            ]
+          },
+          {
+            "name": "withAudit",
+            "pages": [
+              "/orders"
+            ]
+          }
+        ],
+        "edits": [
+          {
+            "name": "netAmount",
+            "pages": [
+              "/currency",
+              "/custom",
+              "/discount",
+              "/fixed",
+              "/orders",
+              "/preview",
+              "/summary"
+            ],
+            "confirmed": [
+              "/orders",
+              "/preview",
+              "/summary"
+            ],
+            "potential": [
+              "/custom"
+            ],
+            "missing": [],
+            "extras": [
+              "/currency",
+              "/discount",
+              "/fixed"
+            ],
+            "status": "matched",
+            "diagnostics": []
+          },
+          {
+            "name": "campaignSaving",
+            "pages": [
+              "/currency",
+              "/custom",
+              "/discount",
+              "/fixed",
+              "/orders",
+              "/preview",
+              "/summary"
+            ],
+            "confirmed": [
+              "/discount"
+            ],
+            "potential": [
+              "/custom"
+            ],
+            "missing": [],
+            "extras": [
+              "/currency",
+              "/fixed",
+              "/orders",
+              "/preview",
+              "/summary"
+            ],
+            "status": "matched",
+            "diagnostics": []
+          }
+        ],
+        "precisionGaps": [
+          "netAmount",
+          "campaignSaving"
+        ],
+        "hotspot": {
+          "states": 52267,
+          "edges": 102488,
+          "rules": 103520,
+          "paths": 14,
+          "pages": [
+            "/claims",
+            "/credit",
+            "/currency",
+            "/custom",
+            "/delivery",
+            "/discount",
+            "/fixed",
+            "/insurance",
+            "/orders",
+            "/payout",
+            "/preview",
+            "/returns",
+            "/statement",
+            "/summary"
+          ]
+        },
+        "queryMs": 1258,
+        "peakKiB": 944820
+      }
+    },
+    "high": {
+      "fields": 84,
+      "channels": 1,
+      "heapMiB": 10240,
+      "generatedSha256": "8ecfc157323b4378fa7211ce2781f69bc19240e6b5120a93ed1af32847a0aaa6",
+      "source": {
+        "profile": "high",
+        "books": 8,
+        "modules": 1024,
+        "transitions": 2088,
+        "fieldDiamonds": 86016,
+        "reviewDiamonds": 1000,
+        "crossPackageCycles": 32,
+        "maxCodeLines": 1797,
+        "book": {
+          "lines": 1797,
+          "imports": 128,
+          "exports": 129
+        }
+      },
+      "stage": "written",
+      "parseAndResolve": {
+        "elapsedMs": 20351,
+        "peakKiB": 1385588
+      },
+      "merged": {
+        "elapsedMs": 21723,
+        "peakKiB": 1613260
+      },
+      "measured": {
+        "elapsedMs": 22030,
+        "peakKiB": 1647836
+      },
+      "built": {
+        "elapsedMs": 43970,
+        "peakKiB": 4283648,
+        "parseMs": 20303.053099999997,
+        "linkMs": 1392.5241999999998
+      },
+      "characters": 464226956,
+      "finished": {
+        "elapsedMs": 45567,
+        "peakKiB": 4312108
+      },
+      "graph": {
+        "files": 1052,
+        "symbols": 347208,
+        "edges": 1532017,
+        "total": 1879225,
+        "kinds": {
+          "FunctionDeclaration": 346152,
+          "VariableDeclarator": 1056
+        },
+        "local": 603156,
+        "crossPackage": 925794,
+        "crossFileSamePackage": 3067,
+        "references": 1555603,
+        "rules": 1555578,
+        "diagnostics": 0,
+        "buckets": [
+          "0",
+          "1",
+          "2-4",
+          "5-16",
+          "17-64",
+          "65-256",
+          "257+"
+        ],
+        "incoming": {
+          "p50": 4,
+          "p95": 6,
+          "p99": 6,
+          "max": 128,
+          "buckets": [
+            24,
+            1044,
+            259291,
+            85817,
+            0,
+            1032,
+            0
+          ]
+        },
+        "outgoing": {
+          "p50": 1,
+          "p95": 3,
+          "p99": 3,
+          "max": 87040,
+          "buckets": [
+            3,
+            174127,
+            173057,
+            3,
+            0,
+            0,
+            18
+          ]
+        },
+        "workspaces": {
+          "apps/admin": {
+            "files": 1,
+            "symbols": 4,
+            "edges": 9
+          },
+          "apps/customer": {
+            "files": 2,
+            "symbols": 11,
+            "edges": 28
+          },
+          "apps/merchant": {
+            "files": 1,
+            "symbols": 5,
+            "edges": 11
+          },
+          "packages/credit": {
+            "files": 130,
+            "symbols": 43395,
+            "edges": 191495
+          },
+          "packages/duties": {
+            "files": 130,
+            "symbols": 43395,
+            "edges": 191495
+          },
+          "packages/freight": {
+            "files": 130,
+            "symbols": 43395,
+            "edges": 191495
+          },
+          "packages/insurance": {
+            "files": 130,
+            "symbols": 43395,
+            "edges": 191495
+          },
+          "packages/kit": {
+            "files": 3,
+            "symbols": 4,
+            "edges": 2
+          },
+          "packages/order": {
+            "files": 4,
+            "symbols": 6,
+            "edges": 7
+          },
+          "packages/rebates": {
+            "files": 130,
+            "symbols": 43395,
+            "edges": 191495
+          },
+          "packages/returns": {
+            "files": 130,
+            "symbols": 43395,
+            "edges": 191495
+          },
+          "packages/sales": {
+            "files": 130,
+            "symbols": 43395,
+            "edges": 191495
+          },
+          "packages/settlement": {
+            "files": 130,
+            "symbols": 43395,
+            "edges": 191495
+          },
+          "packages/workflow": {
+            "files": 1,
+            "symbols": 18,
+            "edges": 0
+          }
+        },
+        "reachable": {
+          "mounts": 15,
+          "symbols": 347205,
+          "edges": 1532002,
+          "total": 1879207
+        }
+      },
+      "offline": {
+        "workflows": 1024,
+        "callers": 3112,
+        "openedMs": 30987,
+        "symbols": 347208,
+        "edges": 1532017,
+        "fields": {
+          "diamonds": 86016,
+          "origins": 2048,
+          "references": 1548288,
+          "edges": 1525760
+        },
+        "business": [
+          {
+            "name": "useOrderDetail",
+            "uses": [
+              [
+                "ContractPage",
+                "apps/customer/orders.tsx",
+                26,
+                "call"
+              ],
+              [
+                "CurrencyPage",
+                "apps/customer/orders.tsx",
+                32,
+                "call"
+              ],
+              [
+                "CustomPage",
+                "apps/customer/orders.tsx",
+                43,
+                "call"
+              ],
+              [
+                "DiscountPage",
+                "apps/customer/orders.tsx",
+                15,
+                "call"
+              ],
+              [
+                "OrderDetail",
+                "apps/customer/orders.tsx",
+                6,
+                "call"
+              ],
+              [
+                "PreviewPage",
+                "apps/customer/orders.tsx",
+                37,
+                "call"
+              ],
+              [
+                "SummaryPage",
+                "apps/customer/orders.tsx",
+                20,
+                "call"
+              ]
+            ]
+          },
+          {
+            "name": "Money",
+            "uses": [
+              [
+                "ContractPage",
+                "apps/customer/orders.tsx",
+                28,
+                "jsx"
+              ],
+              [
+                "DiscountPage",
+                "apps/customer/orders.tsx",
+                16,
+                "jsx"
+              ],
+              [
+                "OrderDetail",
+                "apps/customer/orders.tsx",
+                9,
+                "jsx"
+              ],
+              [
+                "PreviewPage",
+                "apps/customer/orders.tsx",
+                38,
+                "jsx"
+              ],
+              [
+                "SummaryPage",
+                "apps/customer/orders.tsx",
+                22,
+                "jsx"
+              ],
+              [
+                "SummaryPage",
+                "apps/customer/orders.tsx",
+                22,
+                "jsx"
+              ]
+            ]
+          },
+          {
+            "name": "withPermission",
+            "pages": [
+              "/orders",
+              "/payout"
+            ]
+          },
+          {
+            "name": "withAudit",
+            "pages": [
+              "/orders"
+            ]
+          }
+        ],
+        "edits": [
+          {
+            "name": "netAmount",
+            "pages": [
+              "/currency",
+              "/custom",
+              "/discount",
+              "/fixed",
+              "/orders",
+              "/preview",
+              "/summary"
+            ],
+            "confirmed": [
+              "/orders",
+              "/preview",
+              "/summary"
+            ],
+            "potential": [
+              "/custom"
+            ],
+            "missing": [],
+            "extras": [
+              "/currency",
+              "/discount",
+              "/fixed"
+            ],
+            "status": "matched",
+            "diagnostics": []
+          },
+          {
+            "name": "campaignSaving",
+            "pages": [
+              "/currency",
+              "/custom",
+              "/discount",
+              "/fixed",
+              "/orders",
+              "/preview",
+              "/summary"
+            ],
+            "confirmed": [
+              "/discount"
+            ],
+            "potential": [
+              "/custom"
+            ],
+            "missing": [],
+            "extras": [
+              "/currency",
+              "/fixed",
+              "/orders",
+              "/preview",
+              "/summary"
+            ],
+            "status": "matched",
+            "diagnostics": []
+          }
+        ],
+        "precisionGaps": [
+          "netAmount",
+          "campaignSaving"
+        ],
+        "hotspot": {
+          "states": 347179,
+          "edges": 692312,
+          "rules": 693344,
+          "paths": 14,
+          "pages": [
+            "/claims",
+            "/credit",
+            "/currency",
+            "/custom",
+            "/delivery",
+            "/discount",
+            "/fixed",
+            "/insurance",
+            "/orders",
+            "/payout",
+            "/preview",
+            "/returns",
+            "/statement",
+            "/summary"
+          ]
+        },
+        "queryMs": 6209,
+        "peakKiB": 4888688
+      }
+    },
+    "wide": {
+      "fields": 22,
+      "channels": 4,
+      "heapMiB": 10240,
+      "generatedSha256": "ff109108ea81fd9d26bccd251bf25c611f2f7eed95cbdaccdd8cad08ada34b6a",
+      "source": {
+        "profile": "wide",
+        "books": 32,
+        "modules": 4096,
+        "transitions": 8352,
+        "fieldDiamonds": 90112,
+        "reviewDiamonds": 4000,
+        "crossPackageCycles": 32,
+        "maxCodeLines": 1797,
+        "book": {
+          "lines": 1797,
+          "imports": 128,
+          "exports": 129
+        }
+      },
+      "stage": "written",
+      "parseAndResolve": {
+        "elapsedMs": 23733,
+        "peakKiB": 1508600
+      },
+      "merged": {
+        "elapsedMs": 25524,
+        "peakKiB": 1768240
+      },
+      "measured": {
+        "elapsedMs": 25898,
+        "peakKiB": 1783828
+      },
+      "built": {
+        "elapsedMs": 51006,
+        "peakKiB": 4428488,
+        "parseMs": 23653.608200000002,
+        "linkMs": 1844.5404999999992
+      },
+      "characters": 510069901,
+      "finished": {
+        "elapsedMs": 52751,
+        "peakKiB": 4475408
+      },
+      "graph": {
+        "files": 4148,
+        "symbols": 372832,
+        "edges": 1620225,
+        "total": 1993057,
+        "kinds": {
+          "FunctionDeclaration": 368704,
+          "VariableDeclarator": 4128
+        },
+        "local": 634900,
+        "crossPackage": 973090,
+        "crossFileSamePackage": 12235,
+        "references": 1650979,
+        "rules": 1650954,
+        "diagnostics": 0,
+        "buckets": [
+          "0",
+          "1",
+          "2-4",
+          "5-16",
+          "17-64",
+          "65-256",
+          "257+"
+        ],
+        "incoming": {
+          "p50": 4,
+          "p95": 6,
+          "p99": 22,
+          "max": 128,
+          "buckets": [
+            24,
+            4108,
+            275259,
+            89313,
+            4096,
+            32,
+            0
+          ]
+        },
+        "outgoing": {
+          "p50": 1,
+          "p95": 3,
+          "p99": 3,
+          "max": 94208,
+          "buckets": [
+            3,
+            188511,
+            184233,
+            67,
+            0,
+            0,
+            18
+          ]
+        },
+        "workspaces": {
+          "apps/admin": {
+            "files": 1,
+            "symbols": 4,
+            "edges": 9
+          },
+          "apps/customer": {
+            "files": 2,
+            "symbols": 11,
+            "edges": 28
+          },
+          "apps/merchant": {
+            "files": 1,
+            "symbols": 5,
+            "edges": 11
+          },
+          "packages/credit": {
+            "files": 517,
+            "symbols": 46598,
+            "edges": 202521
+          },
+          "packages/duties": {
+            "files": 517,
+            "symbols": 46598,
+            "edges": 202521
+          },
+          "packages/freight": {
+            "files": 517,
+            "symbols": 46598,
+            "edges": 202521
+          },
+          "packages/insurance": {
+            "files": 517,
+            "symbols": 46598,
+            "edges": 202521
+          },
+          "packages/kit": {
+            "files": 3,
+            "symbols": 4,
+            "edges": 2
+          },
+          "packages/order": {
+            "files": 4,
+            "symbols": 6,
+            "edges": 7
+          },
+          "packages/rebates": {
+            "files": 517,
+            "symbols": 46598,
+            "edges": 202521
+          },
+          "packages/returns": {
+            "files": 517,
+            "symbols": 46598,
+            "edges": 202521
+          },
+          "packages/sales": {
+            "files": 517,
+            "symbols": 46598,
+            "edges": 202521
+          },
+          "packages/settlement": {
+            "files": 517,
+            "symbols": 46598,
+            "edges": 202521
+          },
+          "packages/workflow": {
+            "files": 1,
+            "symbols": 18,
+            "edges": 0
+          }
+        },
+        "reachable": {
+          "mounts": 15,
+          "symbols": 372829,
+          "edges": 1620210,
+          "total": 1993039
+        }
+      },
+      "offline": {
+        "workflows": 4096,
+        "callers": 12448,
+        "openedMs": 38250,
+        "symbols": 372832,
+        "edges": 1620225,
+        "fields": {
+          "diamonds": 90112,
+          "origins": 8192,
+          "references": 1622016,
+          "edges": 1595392
+        },
+        "business": [
+          {
+            "name": "useOrderDetail",
+            "uses": [
+              [
+                "ContractPage",
+                "apps/customer/orders.tsx",
+                26,
+                "call"
+              ],
+              [
+                "CurrencyPage",
+                "apps/customer/orders.tsx",
+                32,
+                "call"
+              ],
+              [
+                "CustomPage",
+                "apps/customer/orders.tsx",
+                43,
+                "call"
+              ],
+              [
+                "DiscountPage",
+                "apps/customer/orders.tsx",
+                15,
+                "call"
+              ],
+              [
+                "OrderDetail",
+                "apps/customer/orders.tsx",
+                6,
+                "call"
+              ],
+              [
+                "PreviewPage",
+                "apps/customer/orders.tsx",
+                37,
+                "call"
+              ],
+              [
+                "SummaryPage",
+                "apps/customer/orders.tsx",
+                20,
+                "call"
+              ]
+            ]
+          },
+          {
+            "name": "Money",
+            "uses": [
+              [
+                "ContractPage",
+                "apps/customer/orders.tsx",
+                28,
+                "jsx"
+              ],
+              [
+                "DiscountPage",
+                "apps/customer/orders.tsx",
+                16,
+                "jsx"
+              ],
+              [
+                "OrderDetail",
+                "apps/customer/orders.tsx",
+                9,
+                "jsx"
+              ],
+              [
+                "PreviewPage",
+                "apps/customer/orders.tsx",
+                38,
+                "jsx"
+              ],
+              [
+                "SummaryPage",
+                "apps/customer/orders.tsx",
+                22,
+                "jsx"
+              ],
+              [
+                "SummaryPage",
+                "apps/customer/orders.tsx",
+                22,
+                "jsx"
+              ]
+            ]
+          },
+          {
+            "name": "withPermission",
+            "pages": [
+              "/orders",
+              "/payout"
+            ]
+          },
+          {
+            "name": "withAudit",
+            "pages": [
+              "/orders"
+            ]
+          }
+        ],
+        "edits": [
+          {
+            "name": "netAmount",
+            "pages": [
+              "/currency",
+              "/custom",
+              "/discount",
+              "/fixed",
+              "/orders",
+              "/preview",
+              "/summary"
+            ],
+            "confirmed": [
+              "/orders",
+              "/preview",
+              "/summary"
+            ],
+            "potential": [
+              "/custom"
+            ],
+            "missing": [],
+            "extras": [
+              "/currency",
+              "/discount",
+              "/fixed"
+            ],
+            "status": "matched",
+            "diagnostics": []
+          },
+          {
+            "name": "campaignSaving",
+            "pages": [
+              "/currency",
+              "/custom",
+              "/discount",
+              "/fixed",
+              "/orders",
+              "/preview",
+              "/summary"
+            ],
+            "confirmed": [
+              "/discount"
+            ],
+            "potential": [
+              "/custom"
+            ],
+            "missing": [],
+            "extras": [
+              "/currency",
+              "/fixed",
+              "/orders",
+              "/preview",
+              "/summary"
+            ],
+            "status": "matched",
+            "diagnostics": []
+          }
+        ],
+        "precisionGaps": [
+          "netAmount",
+          "campaignSaving"
+        ],
+        "hotspot": {
+          "states": 372803,
+          "edges": 737512,
+          "rules": 741616,
+          "paths": 14,
+          "pages": [
+            "/claims",
+            "/credit",
+            "/currency",
+            "/custom",
+            "/delivery",
+            "/discount",
+            "/fixed",
+            "/insurance",
+            "/orders",
+            "/payout",
+            "/preview",
+            "/returns",
+            "/statement",
+            "/summary"
+          ]
+        },
+        "queryMs": 17183,
+        "peakKiB": 5709080
+      }
+    },
+    "wide23": {
+      "fields": 23,
+      "channels": 4,
+      "heapMiB": 10240,
+      "generatedSha256": "2046ca909fd96f29d9181f0fc67b64730084434f9b52512e233ebbc7e9de9ee9",
+      "source": {
+        "profile": "wide23",
+        "books": 32,
+        "modules": 4096,
+        "transitions": 8352,
+        "fieldDiamonds": 94208,
+        "reviewDiamonds": 4000,
+        "crossPackageCycles": 32,
+        "maxCodeLines": 1797,
+        "book": {
+          "lines": 1797,
+          "imports": 128,
+          "exports": 129
+        }
+      },
+      "stage": "written",
+      "parseAndResolve": {
+        "elapsedMs": 25530,
+        "peakKiB": 1674516
+      },
+      "merged": {
+        "elapsedMs": 26994,
+        "peakKiB": 1782972
+      },
+      "measured": {
+        "elapsedMs": 27366,
+        "peakKiB": 1820296
+      },
+      "built": {
+        "elapsedMs": 53834,
+        "peakKiB": 5437628,
+        "parseMs": 25456.113400000002,
+        "linkMs": 1513.5980999999992
+      },
+      "characters": 532107991,
+      "finished": {
+        "elapsedMs": 55743,
+        "peakKiB": 5486272
+      },
+      "graph": {
+        "files": 4148,
+        "symbols": 389216,
+        "edges": 1692929,
+        "total": 2082145,
+        "kinds": {
+          "FunctionDeclaration": 385088,
+          "VariableDeclarator": 4128
+        },
+        "local": 663572,
+        "crossPackage": 1017122,
+        "crossFileSamePackage": 12235,
+        "references": 1724707,
+        "rules": 1724682,
+        "diagnostics": 0,
+        "buckets": [
+          "0",
+          "1",
+          "2-4",
+          "5-16",
+          "17-64",
+          "65-256",
+          "257+"
+        ],
+        "incoming": {
+          "p50": 4,
+          "p95": 6,
+          "p99": 23,
+          "max": 128,
+          "buckets": [
+            24,
+            4108,
+            287547,
+            93409,
+            4096,
+            32,
+            0
+          ]
+        },
+        "outgoing": {
+          "p50": 1,
+          "p95": 3,
+          "p99": 3,
+          "max": 98304,
+          "buckets": [
+            3,
+            196703,
+            192425,
+            67,
+            0,
+            0,
+            18
+          ]
+        },
+        "workspaces": {
+          "apps/admin": {
+            "files": 1,
+            "symbols": 4,
+            "edges": 9
+          },
+          "apps/customer": {
+            "files": 2,
+            "symbols": 11,
+            "edges": 28
+          },
+          "apps/merchant": {
+            "files": 1,
+            "symbols": 5,
+            "edges": 11
+          },
+          "packages/credit": {
+            "files": 517,
+            "symbols": 48646,
+            "edges": 211609
+          },
+          "packages/duties": {
+            "files": 517,
+            "symbols": 48646,
+            "edges": 211609
+          },
+          "packages/freight": {
+            "files": 517,
+            "symbols": 48646,
+            "edges": 211609
+          },
+          "packages/insurance": {
+            "files": 517,
+            "symbols": 48646,
+            "edges": 211609
+          },
+          "packages/kit": {
+            "files": 3,
+            "symbols": 4,
+            "edges": 2
+          },
+          "packages/order": {
+            "files": 4,
+            "symbols": 6,
+            "edges": 7
+          },
+          "packages/rebates": {
+            "files": 517,
+            "symbols": 48646,
+            "edges": 211609
+          },
+          "packages/returns": {
+            "files": 517,
+            "symbols": 48646,
+            "edges": 211609
+          },
+          "packages/sales": {
+            "files": 517,
+            "symbols": 48646,
+            "edges": 211609
+          },
+          "packages/settlement": {
+            "files": 517,
+            "symbols": 48646,
+            "edges": 211609
+          },
+          "packages/workflow": {
+            "files": 1,
+            "symbols": 18,
+            "edges": 0
+          }
+        },
+        "reachable": {
+          "mounts": 15,
+          "symbols": 389213,
+          "edges": 1692914,
+          "total": 2082127
+        }
+      },
+      "offline": {
+        "workflows": 4096,
+        "callers": 12448,
+        "openedMs": 48895,
+        "symbols": 389216,
+        "edges": 1692929,
+        "fields": {
+          "diamonds": 94208,
+          "origins": 8192,
+          "references": 1695744,
+          "edges": 1668096
+        },
+        "business": [
+          {
+            "name": "useOrderDetail",
+            "uses": [
+              [
+                "ContractPage",
+                "apps/customer/orders.tsx",
+                26,
+                "call"
+              ],
+              [
+                "CurrencyPage",
+                "apps/customer/orders.tsx",
+                32,
+                "call"
+              ],
+              [
+                "CustomPage",
+                "apps/customer/orders.tsx",
+                43,
+                "call"
+              ],
+              [
+                "DiscountPage",
+                "apps/customer/orders.tsx",
+                15,
+                "call"
+              ],
+              [
+                "OrderDetail",
+                "apps/customer/orders.tsx",
+                6,
+                "call"
+              ],
+              [
+                "PreviewPage",
+                "apps/customer/orders.tsx",
+                37,
+                "call"
+              ],
+              [
+                "SummaryPage",
+                "apps/customer/orders.tsx",
+                20,
+                "call"
+              ]
+            ]
+          },
+          {
+            "name": "Money",
+            "uses": [
+              [
+                "ContractPage",
+                "apps/customer/orders.tsx",
+                28,
+                "jsx"
+              ],
+              [
+                "DiscountPage",
+                "apps/customer/orders.tsx",
+                16,
+                "jsx"
+              ],
+              [
+                "OrderDetail",
+                "apps/customer/orders.tsx",
+                9,
+                "jsx"
+              ],
+              [
+                "PreviewPage",
+                "apps/customer/orders.tsx",
+                38,
+                "jsx"
+              ],
+              [
+                "SummaryPage",
+                "apps/customer/orders.tsx",
+                22,
+                "jsx"
+              ],
+              [
+                "SummaryPage",
+                "apps/customer/orders.tsx",
+                22,
+                "jsx"
+              ]
+            ]
+          },
+          {
+            "name": "withPermission",
+            "pages": [
+              "/orders",
+              "/payout"
+            ]
+          },
+          {
+            "name": "withAudit",
+            "pages": [
+              "/orders"
+            ]
+          }
+        ],
+        "edits": [
+          {
+            "name": "netAmount",
+            "pages": [
+              "/currency",
+              "/custom",
+              "/discount",
+              "/fixed",
+              "/orders",
+              "/preview",
+              "/summary"
+            ],
+            "confirmed": [
+              "/orders",
+              "/preview",
+              "/summary"
+            ],
+            "potential": [
+              "/custom"
+            ],
+            "missing": [],
+            "extras": [
+              "/currency",
+              "/discount",
+              "/fixed"
+            ],
+            "status": "matched",
+            "diagnostics": []
+          },
+          {
+            "name": "campaignSaving",
+            "pages": [
+              "/currency",
+              "/custom",
+              "/discount",
+              "/fixed",
+              "/orders",
+              "/preview",
+              "/summary"
+            ],
+            "confirmed": [
+              "/discount"
+            ],
+            "potential": [
+              "/custom"
+            ],
+            "missing": [],
+            "extras": [
+              "/currency",
+              "/fixed",
+              "/orders",
+              "/preview",
+              "/summary"
+            ],
+            "status": "matched",
+            "diagnostics": []
+          }
+        ],
+        "precisionGaps": [
+          "netAmount",
+          "campaignSaving"
+        ],
+        "hotspot": {
+          "states": 389187,
+          "edges": 770280,
+          "rules": 774384,
+          "paths": 14,
+          "pages": [
+            "/claims",
+            "/credit",
+            "/currency",
+            "/custom",
+            "/delivery",
+            "/discount",
+            "/fixed",
+            "/insurance",
+            "/orders",
+            "/payout",
+            "/preview",
+            "/returns",
+            "/statement",
+            "/summary"
+          ]
+        },
+        "queryMs": 19808,
+        "peakKiB": 6072804
+      },
+      "cli": {
+        "sha256": "f60846ea8d1ce782615893f26d6fc7692e1693d6eeebdfb1ab5403ff965b429b",
+        "build": {
+          "meta": {
+            "schemaVersion": 3,
+            "snapshotId": "f490cf3d9f00ba95c7cc08092e1a979470407c46abe59695bdd30b2ac8403570",
+            "revision": null,
+            "roots": [
+              "."
+            ],
+            "excluded": [
+              ".depfox",
+              ".git",
+              ".realworld",
+              "build",
+              "coverage",
+              "dist",
+              "node_modules"
+            ],
+            "plugins": [
+              "react-routes@1"
+            ],
+            "target": "default"
+          },
+          "files": 4148,
+          "symbols": 389216,
+          "edges": 1692929,
+          "references": 1724707,
+          "diagnostics": [],
+          "metrics": {
+            "buildMs": 62430.219900000004,
+            "parseMs": 29359.6689,
+            "linkMs": 1819.1166000000012,
+            "graphPeakKiB": 5581360,
+            "writeMs": 2137.648699999998,
+            "writePeakKiB": 5613644,
+            "bytes": 532107991
+          }
+        },
+        "query": {
+          "file": "packages/sales/direct/review000.js",
+          "declaration": "review000",
+          "pages": [
+            "/claims",
+            "/currency",
+            "/custom",
+            "/discount",
+            "/fixed",
+            "/orders",
+            "/preview",
+            "/summary"
+          ],
+          "status": "incomplete",
+          "diagnostics": [
+            {
+              "file": "packages/sales/index.js",
+              "line": 136,
+              "end": 136,
+              "code": "member-widened",
+              "message": "Tracked the whole declaration"
+            },
+            {
+              "file": "packages/sales/index.js",
+              "line": 136,
+              "end": 136,
+              "code": "member-widened",
+              "message": "Tracked the whole declaration"
+            },
+            {
+              "file": "packages/rebates/index.js",
+              "line": 136,
+              "end": 136,
+              "code": "member-widened",
+              "message": "Tracked the whole declaration"
+            },
+            {
+              "file": "packages/rebates/index.js",
+              "line": 136,
+              "end": 136,
+              "code": "member-widened",
+              "message": "Tracked the whole declaration"
+            }
+          ],
+          "stats": {
+            "states": 2071,
+            "edges": 4165,
+            "rules": 4167,
+            "paths": 8
+          },
+          "metrics": {
+            "openMs": 34203.10049999999,
+            "openPeakKiB": 5642072,
+            "queryMs": 46.30789999999979,
+            "queryPeakKiB": 5642072
+          }
+        }
+      }
+    },
+    "wide24": {
+      "fields": 24,
+      "channels": 4,
+      "heapMiB": 10240,
+      "generatedSha256": "a92667b6c5adb56d558913a70d5883ce92228c4fc737be0d43d71648183cf687",
+      "source": {
+        "profile": "wide24",
+        "books": 32,
+        "modules": 4096,
+        "transitions": 8352,
+        "fieldDiamonds": 98304,
+        "reviewDiamonds": 4000,
+        "crossPackageCycles": 32,
+        "maxCodeLines": 1797,
+        "book": {
+          "lines": 1797,
+          "imports": 128,
+          "exports": 129
+        }
+      },
+      "stage": "finalize",
+      "parseAndResolve": {
+        "elapsedMs": 28308,
+        "peakKiB": 1703816
+      },
+      "merged": {
+        "elapsedMs": 30170,
+        "peakKiB": 1806776
+      },
+      "measured": {
+        "elapsedMs": 30605,
+        "peakKiB": 1845688
+      },
+      "finished": {
+        "elapsedMs": 60162,
+        "peakKiB": 4970516
+      },
+      "graph": {
+        "files": 4148,
+        "symbols": 405600,
+        "edges": 1765633,
+        "total": 2171233,
+        "kinds": {
+          "FunctionDeclaration": 401472,
+          "VariableDeclarator": 4128
+        },
+        "local": 692244,
+        "crossPackage": 1061154,
+        "crossFileSamePackage": 12235,
+        "references": 1798435,
+        "rules": 1798410,
+        "diagnostics": 0,
+        "buckets": [
+          "0",
+          "1",
+          "2-4",
+          "5-16",
+          "17-64",
+          "65-256",
+          "257+"
+        ],
+        "incoming": {
+          "p50": 4,
+          "p95": 6,
+          "p99": 24,
+          "max": 128,
+          "buckets": [
+            24,
+            4108,
+            299835,
+            97505,
+            4096,
+            32,
+            0
+          ]
+        },
+        "outgoing": {
+          "p50": 1,
+          "p95": 3,
+          "p99": 3,
+          "max": 102400,
+          "buckets": [
+            3,
+            204895,
+            200617,
+            67,
+            0,
+            0,
+            18
+          ]
+        },
+        "workspaces": {
+          "apps/admin": {
+            "files": 1,
+            "symbols": 4,
+            "edges": 9
+          },
+          "apps/customer": {
+            "files": 2,
+            "symbols": 11,
+            "edges": 28
+          },
+          "apps/merchant": {
+            "files": 1,
+            "symbols": 5,
+            "edges": 11
+          },
+          "packages/credit": {
+            "files": 517,
+            "symbols": 50694,
+            "edges": 220697
+          },
+          "packages/duties": {
+            "files": 517,
+            "symbols": 50694,
+            "edges": 220697
+          },
+          "packages/freight": {
+            "files": 517,
+            "symbols": 50694,
+            "edges": 220697
+          },
+          "packages/insurance": {
+            "files": 517,
+            "symbols": 50694,
+            "edges": 220697
+          },
+          "packages/kit": {
+            "files": 3,
+            "symbols": 4,
+            "edges": 2
+          },
+          "packages/order": {
+            "files": 4,
+            "symbols": 6,
+            "edges": 7
+          },
+          "packages/rebates": {
+            "files": 517,
+            "symbols": 50694,
+            "edges": 220697
+          },
+          "packages/returns": {
+            "files": 517,
+            "symbols": 50694,
+            "edges": 220697
+          },
+          "packages/sales": {
+            "files": 517,
+            "symbols": 50694,
+            "edges": 220697
+          },
+          "packages/settlement": {
+            "files": 517,
+            "symbols": 50694,
+            "edges": 220697
+          },
+          "packages/workflow": {
+            "files": 1,
+            "symbols": 18,
+            "edges": 0
+          }
+        },
+        "reachable": {
+          "mounts": 15,
+          "symbols": 405597,
+          "edges": 1765618,
+          "total": 2171215
+        }
+      },
+      "failure": {
+        "message": "RangeError: Invalid string length",
+        "location": "finalize -> identity -> JSON.stringify"
+      }
+    },
+    "capacity": {
+      "fields": 120,
+      "channels": 4,
+      "heapMiB": 22528,
+      "generatedSha256": "3f9277a28643cb170aa7c23dc7329b3f97c8b378e407eba9c6b7fff35c7ce650",
+      "source": {
+        "profile": "capacity",
+        "books": 32,
+        "modules": 4096,
+        "transitions": 8352,
+        "fieldDiamonds": 491520,
+        "reviewDiamonds": 4000,
+        "crossPackageCycles": 32,
+        "maxCodeLines": 1797,
+        "book": {
+          "lines": 1797,
+          "imports": 128,
+          "exports": 129
+        }
+      },
+      "stage": "finalize",
+      "parseAndResolve": {
+        "elapsedMs": 169878,
+        "peakKiB": 7075236
+      },
+      "merged": {
+        "elapsedMs": 183228,
+        "peakKiB": 8450872
+      },
+      "measured": {
+        "elapsedMs": 186815,
+        "peakKiB": 8659872
+      },
+      "finished": {
+        "elapsedMs": 541179,
+        "peakKiB": 16473012
+      },
+      "graph": {
+        "files": 4148,
+        "symbols": 1978464,
+        "edges": 8745217,
+        "total": 10723681,
+        "kinds": {
+          "FunctionDeclaration": 1974336,
+          "VariableDeclarator": 4128
+        },
+        "local": 3444756,
+        "crossPackage": 5288226,
+        "crossFileSamePackage": 12235,
+        "references": 8876323,
+        "rules": 8876298,
+        "diagnostics": 0,
+        "buckets": [
+          "0",
+          "1",
+          "2-4",
+          "5-16",
+          "17-64",
+          "65-256",
+          "257+"
+        ],
+        "incoming": {
+          "p50": 4,
+          "p95": 6,
+          "p99": 6,
+          "max": 128,
+          "buckets": [
+            24,
+            4108,
+            1479483,
+            490721,
+            0,
+            4128,
+            0
+          ]
+        },
+        "outgoing": {
+          "p50": 1,
+          "p95": 3,
+          "p99": 3,
+          "max": 495616,
+          "buckets": [
+            3,
+            991327,
+            987049,
+            67,
+            0,
+            0,
+            18
+          ]
+        },
+        "workspaces": {
+          "apps/admin": {
+            "files": 1,
+            "symbols": 4,
+            "edges": 9
+          },
+          "apps/customer": {
+            "files": 2,
+            "symbols": 11,
+            "edges": 28
+          },
+          "apps/merchant": {
+            "files": 1,
+            "symbols": 5,
+            "edges": 11
+          },
+          "packages/credit": {
+            "files": 517,
+            "symbols": 247302,
+            "edges": 1093145
+          },
+          "packages/duties": {
+            "files": 517,
+            "symbols": 247302,
+            "edges": 1093145
+          },
+          "packages/freight": {
+            "files": 517,
+            "symbols": 247302,
+            "edges": 1093145
+          },
+          "packages/insurance": {
+            "files": 517,
+            "symbols": 247302,
+            "edges": 1093145
+          },
+          "packages/kit": {
+            "files": 3,
+            "symbols": 4,
+            "edges": 2
+          },
+          "packages/order": {
+            "files": 4,
+            "symbols": 6,
+            "edges": 7
+          },
+          "packages/rebates": {
+            "files": 517,
+            "symbols": 247302,
+            "edges": 1093145
+          },
+          "packages/returns": {
+            "files": 517,
+            "symbols": 247302,
+            "edges": 1093145
+          },
+          "packages/sales": {
+            "files": 517,
+            "symbols": 247302,
+            "edges": 1093145
+          },
+          "packages/settlement": {
+            "files": 517,
+            "symbols": 247302,
+            "edges": 1093145
+          },
+          "packages/workflow": {
+            "files": 1,
+            "symbols": 18,
+            "edges": 0
+          }
+        },
+        "reachable": {
+          "mounts": 15,
+          "symbols": 1978461,
+          "edges": 8745202,
+          "total": 10723663
+        }
+      },
+      "failure": {
+        "message": "RangeError: Invalid string length",
+        "location": "finalize -> identity -> JSON.stringify"
+      }
+    }
+  }
+}

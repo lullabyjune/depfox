@@ -1,8 +1,8 @@
 import type { GraphReader, ReadAnchor, ReadBinding, ReferenceId, SymbolId } from '@depfox/core'
 import type { State } from './selections.ts'
 
-// Later writes cannot change a value already captured by a default expression.
-// Follow dependent slots as well, including a second capture in another module.
+// export default Button 在执行时捕获当时的值，export { Button as default } 保持实时绑定。
+// 重新赋值不会更新先前捕获的值，依赖该出口的后续转发或再次捕获也应一并排除。
 function writeState(g: GraphReader, anchor: ReadAnchor): State {
   const id = anchor.symbol
   const links = g.links(id)
@@ -32,8 +32,8 @@ function writeState(g: GraphReader, anchor: ReadAnchor): State {
   }
 }
 
-// A change can enter a write through an imported value or a predecessor edge.
-// Reuse its constrained state so a cycle cannot keep creating new work.
+// 变更既能直接命中赋值行，也能从右侧依赖传入。统一复用受限状态，
+// 否则同一次写入在环中每经过一次都会产生新对象，遍历无法收敛。
 export class Writes {
   private readonly bySite = new Map<ReadAnchor, State>()
   private readonly restricted = new Map<SymbolId, State>()
@@ -51,8 +51,7 @@ export class Writes {
       this.bySite.set(site, candidate)
       return candidate
     }
-    // Each module has a single default slot. All writes after that capture
-    // share the same excluded uses of this binding.
+    // 同一模块只有一个默认出口，捕获之后对同一声明的各次写入排除的消费者相同。
     const state = this.restricted.get(site.symbol) ?? candidate
     this.restricted.set(site.symbol, state)
     this.bySite.set(site, state)

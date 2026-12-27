@@ -1,0 +1,773 @@
+{
+  "version": "0.1.0-alpha.3",
+  "schemaVersion": 4,
+  "baseCommit": "3aa456b",
+  "platform": "win32 x64",
+  "node": "v22.22.3",
+  "packageManager": "pnpm@11.25.0",
+  "archive": {
+    "sha256": "EF7EE4818CC0F3370B73B5EBE247EDA507AD26A8155DFA640563E0E9950B40AC",
+    "bytes": 1345868,
+    "identicalDistFiles": 39
+  },
+  "suites": {
+    "unit": 54,
+    "integration": 127,
+    "behavior": 193,
+    "matrix": 1876,
+    "realworld": 2,
+    "nativeProbe": 1580,
+    "staticOracle": 296
+  },
+  "models": [
+    {
+      "roots": 1,
+      "mounts": 1,
+      "unrelated": 0,
+      "separateStates": 130,
+      "jointStates": 130,
+      "paths": 1
+    },
+    {
+      "roots": 32,
+      "mounts": 1,
+      "unrelated": 0,
+      "separateStates": 4160,
+      "jointStates": 161,
+      "paths": 32
+    },
+    {
+      "roots": 32,
+      "mounts": 16,
+      "unrelated": 0,
+      "separateStates": 4160,
+      "jointStates": 161,
+      "paths": 512
+    },
+    {
+      "roots": 32,
+      "mounts": 16,
+      "unrelated": 1000,
+      "separateStates": 4160,
+      "jointStates": 161,
+      "paths": 512
+    }
+  ],
+  "capabilities": {
+    "observations-passed": 25,
+    "separate-evidence": 4
+  },
+  "corpus": {
+    "passed": 51448,
+    "excluded": 112,
+    "groups": {
+      "graph": 45056,
+      "overlap": 5,
+      "positive-corpus": 1730,
+      "semantic": 1906,
+      "mesh": 2497,
+      "scope": 207,
+      "boundary": 39,
+      "git": 8
+    },
+    "faults": [
+      "precision.lostReturn",
+      "precision.wrongLine",
+      "precision.repeatedEvidence",
+      "git.base",
+      "origins.union",
+      "star.drop",
+      "binding.shadow",
+      "range.end",
+      "write.live",
+      "space.value",
+      "scope.zero",
+      "fact.version",
+      "offline.table",
+      "diagnostic.parse",
+      "star.missing",
+      "resolve.excluded",
+      "style.branch",
+      "adapter.twice",
+      "lifecycle.first",
+      "codec.identity",
+      "replay.revision",
+      "precision.hidden",
+      "esm.sibling",
+      "namespace.silent",
+      "impact.firstPath",
+      "refs.repeat",
+      "components.owner",
+      "impact.line",
+      "components.empty",
+      "impact.mount",
+      "reader.handle",
+      "refs.first",
+      "components.first",
+      "components.merge",
+      "impact.truncate",
+      "fixture.call",
+      "fixture.shadow"
+    ]
+  },
+  "orders": {
+    "source": {
+      "profile": "daily",
+      "books": 8,
+      "modules": 1024,
+      "transitions": 2088,
+      "fieldDiamonds": 4096,
+      "reviewDiamonds": 1000,
+      "crossPackageCycles": 32,
+      "maxCodeLines": 1797,
+      "book": {
+        "lines": 1797,
+        "imports": 128,
+        "exports": 129
+      }
+    },
+    "graph": {
+      "files": 1052,
+      "symbols": 19528,
+      "edges": 77937,
+      "total": 97465,
+      "kinds": {
+        "FunctionDeclaration": 18472,
+        "VariableDeclarator": 1056
+      },
+      "local": 29716,
+      "crossPackage": 45154,
+      "crossFileSamePackage": 3067,
+      "references": 81043,
+      "rules": 81018,
+      "diagnostics": 0,
+      "buckets": [
+        "0",
+        "1",
+        "2-4",
+        "5-16",
+        "17-64",
+        "65-256",
+        "257+"
+      ],
+      "incoming": {
+        "p50": 4,
+        "p95": 6,
+        "p99": 6,
+        "max": 128,
+        "buckets": [
+          24,
+          1044,
+          14555,
+          3897,
+          0,
+          8,
+          0
+        ]
+      },
+      "outgoing": {
+        "p50": 1,
+        "p95": 3,
+        "p99": 3,
+        "max": 5120,
+        "buckets": [
+          3,
+          10287,
+          9217,
+          3,
+          0,
+          0,
+          18
+        ]
+      },
+      "workspaces": {
+        "apps/admin": {
+          "files": 1,
+          "symbols": 4,
+          "edges": 9
+        },
+        "apps/customer": {
+          "files": 2,
+          "symbols": 11,
+          "edges": 28
+        },
+        "apps/merchant": {
+          "files": 1,
+          "symbols": 5,
+          "edges": 11
+        },
+        "packages/credit": {
+          "files": 130,
+          "symbols": 2435,
+          "edges": 9735
+        },
+        "packages/duties": {
+          "files": 130,
+          "symbols": 2435,
+          "edges": 9735
+        },
+        "packages/freight": {
+          "files": 130,
+          "symbols": 2435,
+          "edges": 9735
+        },
+        "packages/insurance": {
+          "files": 130,
+          "symbols": 2435,
+          "edges": 9735
+        },
+        "packages/kit": {
+          "files": 3,
+          "symbols": 4,
+          "edges": 2
+        },
+        "packages/order": {
+          "files": 4,
+          "symbols": 6,
+          "edges": 7
+        },
+        "packages/rebates": {
+          "files": 130,
+          "symbols": 2435,
+          "edges": 9735
+        },
+        "packages/returns": {
+          "files": 130,
+          "symbols": 2435,
+          "edges": 9735
+        },
+        "packages/sales": {
+          "files": 130,
+          "symbols": 2435,
+          "edges": 9735
+        },
+        "packages/settlement": {
+          "files": 130,
+          "symbols": 2435,
+          "edges": 9735
+        },
+        "packages/workflow": {
+          "files": 1,
+          "symbols": 18,
+          "edges": 0
+        }
+      },
+      "reachable": {
+        "mounts": 15,
+        "symbols": 19525,
+        "edges": 77922,
+        "total": 97447
+      }
+    },
+    "controls": 16,
+    "contracts": 1024,
+    "fields": {
+      "diamonds": 4096,
+      "origins": 2048,
+      "references": 73728,
+      "edges": 71680
+    },
+    "changes": [
+      {
+        "name": "netAmount",
+        "line": 7,
+        "pages": [
+          "/currency",
+          "/custom",
+          "/discount",
+          "/fixed",
+          "/orders",
+          "/preview",
+          "/summary"
+        ],
+        "confirmed": [
+          "/orders",
+          "/preview",
+          "/summary"
+        ],
+        "potential": [
+          "/custom"
+        ],
+        "missing": [],
+        "extras": [
+          "/currency",
+          "/discount",
+          "/fixed"
+        ],
+        "uncertain": [],
+        "status": "incomplete",
+        "diagnostics": [
+          "member-widened"
+        ]
+      },
+      {
+        "name": "campaignSaving",
+        "line": 10,
+        "pages": [
+          "/currency",
+          "/custom",
+          "/discount",
+          "/fixed",
+          "/orders",
+          "/preview",
+          "/summary"
+        ],
+        "confirmed": [
+          "/discount"
+        ],
+        "potential": [
+          "/custom"
+        ],
+        "missing": [],
+        "extras": [
+          "/currency",
+          "/fixed",
+          "/orders",
+          "/preview",
+          "/summary"
+        ],
+        "uncertain": [],
+        "status": "incomplete",
+        "diagnostics": [
+          "member-widened"
+        ]
+      }
+    ],
+    "missingWarnings": [],
+    "precision": "failed"
+  },
+  "operations": {
+    "files": 1074,
+    "symbols": 19581,
+    "edges": 78037,
+    "references": 81193,
+    "combined": 97618,
+    "screens": 34,
+    "schemaVersion": 4,
+    "checks": 1723,
+    "orderedPairs": 625,
+    "workflowPairs": {
+      "distinct": 12,
+      "partial": 142336
+    },
+    "flowsReachingCustom": 256,
+    "call": {
+      "file": "apps/customer/orders.tsx",
+      "local": "useDetail",
+      "line": 43,
+      "usage": "call",
+      "dynamicReads": [
+        {
+          "line": 44,
+          "end": 44
+        }
+      ]
+    },
+    "variants": [
+      {
+        "name": "activate-legacy",
+        "observations": 1723,
+        "changedOutsidePairs": 4
+      },
+      {
+        "name": "archive-import",
+        "observations": 1723,
+        "changedOutsidePairs": 4
+      },
+      {
+        "name": "exchange-consumers",
+        "observations": 1723,
+        "changedOutsidePairs": 518
+      },
+      {
+        "name": "import-order",
+        "observations": 1723,
+        "changedOutsidePairs": 0
+      },
+      {
+        "name": "jsx-member",
+        "observations": 1723,
+        "changedOutsidePairs": 24
+      },
+      {
+        "name": "local-memo",
+        "observations": 1723,
+        "changedOutsidePairs": 25
+      },
+      {
+        "name": "lose-diamond-arm",
+        "observations": 1723,
+        "changedOutsidePairs": 1
+      },
+      {
+        "name": "new-consumer",
+        "observations": 1723,
+        "changedOutsidePairs": 262
+      },
+      {
+        "name": "original",
+        "observations": 1723,
+        "changedOutsidePairs": 0
+      },
+      {
+        "name": "period-correction",
+        "observations": 1723,
+        "changedOutsidePairs": 65
+      },
+      {
+        "name": "remove-consumer",
+        "observations": 1723,
+        "changedOutsidePairs": 262
+      },
+      {
+        "name": "rename-local",
+        "observations": 1723,
+        "changedOutsidePairs": 0
+      },
+      {
+        "name": "repeat-jsx",
+        "observations": 1723,
+        "changedOutsidePairs": 2
+      },
+      {
+        "name": "review-reuse",
+        "observations": 1723,
+        "changedOutsidePairs": 6
+      },
+      {
+        "name": "same-binding-diamond",
+        "observations": 1723,
+        "changedOutsidePairs": 0
+      },
+      {
+        "name": "same-cycle-binding",
+        "observations": 1723,
+        "changedOutsidePairs": 1
+      },
+      {
+        "name": "shadow-parameter",
+        "observations": 1723,
+        "changedOutsidePairs": 0
+      },
+      {
+        "name": "switch-badge",
+        "observations": 1723,
+        "changedOutsidePairs": 5
+      },
+      {
+        "name": "transparent-barrel",
+        "observations": 1723,
+        "changedOutsidePairs": 0
+      }
+    ],
+    "controls": [
+      "unexpected-workflow-edit",
+      "unchanged-source",
+      "unchanged-result",
+      "wrong-consumer"
+    ],
+    "git": [
+      {
+        "label": "refundPrincipal",
+        "selectors": [
+          {
+            "file": "packages/recovery/refund.ts",
+            "line": 15,
+            "end": 15
+          }
+        ],
+        "pages": [
+          "/finance/escalations",
+          "/finance/reconcile",
+          "/finance/tax",
+          "/ops/batch",
+          "/ops/queue",
+          "/ops/review",
+          "/refund/case",
+          "/refund/quote",
+          "/refund/receipt"
+        ],
+        "paths": 9
+      },
+      {
+        "label": "returnFreight",
+        "selectors": [
+          {
+            "file": "packages/carriage/pickup.ts",
+            "line": 7,
+            "end": 7
+          }
+        ],
+        "pages": [
+          "/finance/carriers",
+          "/finance/escalations",
+          "/finance/reconcile",
+          "/ops/dispatch",
+          "/ops/queue",
+          "/ops/review",
+          "/refund/case",
+          "/refund/pickup"
+        ],
+        "paths": 8
+      },
+      {
+        "label": "returnFreight+refundPrincipal",
+        "selectors": [
+          {
+            "file": "packages/carriage/pickup.ts",
+            "line": 7,
+            "end": 7
+          },
+          {
+            "file": "packages/recovery/refund.ts",
+            "line": 15,
+            "end": 15
+          }
+        ],
+        "pages": [
+          "/finance/carriers",
+          "/finance/escalations",
+          "/finance/reconcile",
+          "/finance/tax",
+          "/ops/batch",
+          "/ops/dispatch",
+          "/ops/queue",
+          "/ops/review",
+          "/refund/case",
+          "/refund/pickup",
+          "/refund/quote",
+          "/refund/receipt"
+        ],
+        "paths": 17
+      }
+    ],
+    "faults": [
+      {
+        "id": "ignore-export-package",
+        "variant": "same-cycle-binding",
+        "witness": "periods",
+        "assertion": "period binding",
+        "status": "detected"
+      },
+      {
+        "id": "first-origin-evidence",
+        "variant": "original",
+        "witness": "pair:refundPrincipal+returnFreight",
+        "assertion": "impact direct sites",
+        "status": "detected"
+      },
+      {
+        "id": "hide-contract-warning",
+        "variant": "period-correction",
+        "witness": "flow:sales/048",
+        "assertion": "contract warnings",
+        "status": "detected"
+      },
+      {
+        "id": "joint-attribution",
+        "variant": "exchange-consumers",
+        "witness": "pair:refundPrincipal+returnFreight",
+        "assertion": "pages by origin",
+        "status": "detected"
+      },
+      {
+        "id": "first-selector",
+        "variant": "original",
+        "witness": "batch:repeat",
+        "assertion": "origin count",
+        "status": "detected"
+      },
+      {
+        "id": "first-predecessor",
+        "variant": "original",
+        "witness": "pair:refundPrincipal+returnFreight",
+        "assertion": "pages by origin",
+        "status": "detected"
+      },
+      {
+        "id": "terminal-as-origin",
+        "variant": "original",
+        "witness": "impact:reduceReview",
+        "assertion": "paths by origin",
+        "status": "detected"
+      },
+      {
+        "id": "no-cross-package",
+        "variant": "review-reuse",
+        "witness": "impact:carrierAppeal",
+        "assertion": "impact pages",
+        "status": "detected"
+      },
+      {
+        "id": "discard-graph-gap",
+        "variant": "jsx-member",
+        "witness": "impact:refundPrincipal",
+        "assertion": "query status",
+        "status": "detected"
+      },
+      {
+        "id": "binding-used",
+        "variant": "original",
+        "witness": "refs:legacyCeiling",
+        "assertion": "import binding",
+        "status": "detected"
+      },
+      {
+        "id": "hide-star",
+        "variant": "transparent-barrel",
+        "witness": "refs:refundPrincipal",
+        "assertion": "public forwarding",
+        "status": "detected"
+      },
+      {
+        "id": "one-ref-per-line",
+        "variant": "repeat-jsx",
+        "witness": "refs:Money",
+        "assertion": "direct use sites",
+        "status": "detected"
+      },
+      {
+        "id": "lose-aliased-read",
+        "variant": "original",
+        "witness": "refs:refundPrincipal",
+        "assertion": "direct use sites",
+        "status": "detected"
+      },
+      {
+        "id": "same-display-name",
+        "variant": "switch-badge",
+        "witness": "jsx:/refund/quote",
+        "assertion": "render sites",
+        "status": "detected"
+      },
+      {
+        "id": "single-render",
+        "variant": "original",
+        "witness": "jsx:/finance/reconcile",
+        "assertion": "render sites",
+        "status": "detected"
+      },
+      {
+        "id": "props-as-render",
+        "variant": "original",
+        "witness": "jsx:/ops/review",
+        "assertion": "render sites",
+        "status": "detected"
+      },
+      {
+        "id": "shadowed-const",
+        "variant": "original",
+        "witness": "impact:claimBudget",
+        "assertion": "impact pages",
+        "status": "detected"
+      }
+    ]
+  },
+  "realworld": {
+    "node": "v22.22.3",
+    "cpu": "Intel(R) Core(TM) Ultra 7 265K",
+    "meta": {
+      "schemaVersion": 4,
+      "snapshotId": "2ab719e420da189fc01c87c5e9fc04ad28ce49f5cf97e3d764da3c5fe7a855d7",
+      "revision": "cde269d554ac2f1f298c56dbeff1fbd12ee08b92",
+      "roots": [
+        "src"
+      ],
+      "excluded": [
+        ".depfox",
+        ".git",
+        ".realworld",
+        "build",
+        "coverage",
+        "dist",
+        "node_modules"
+      ],
+      "plugins": [
+        "react-routes@1"
+      ],
+      "target": "default"
+    },
+    "files": 38,
+    "symbols": 141,
+    "edges": 226,
+    "references": 373,
+    "diagnostics": [
+      {
+        "file": "src/reducers/articleList.js",
+        "line": 11,
+        "end": 11,
+        "code": "unresolved-import",
+        "message": "../constants/actionTypes → PROFILE_FAVORITES_PAGE_LOADED"
+      },
+      {
+        "file": "src/reducers/articleList.js",
+        "line": 12,
+        "end": 12,
+        "code": "unresolved-import",
+        "message": "../constants/actionTypes → PROFILE_FAVORITES_PAGE_UNLOADED"
+      },
+      {
+        "file": "src/reducers/common.js",
+        "line": 14,
+        "end": 14,
+        "code": "unresolved-import",
+        "message": "../constants/actionTypes → PROFILE_FAVORITES_PAGE_UNLOADED"
+      }
+    ],
+    "stats": {
+      "states": 2,
+      "edges": 2,
+      "rules": 2,
+      "paths": 1
+    },
+    "workspace": {
+      "metrics": {
+        "buildMs": 369.73990000000003,
+        "parseMs": 116.26819999999998,
+        "linkMs": 2.7922000000000367,
+        "graphPeakKiB": 112812,
+        "writeMs": 2.4209999999999354,
+        "writePeakKiB": 113240,
+        "bytes": 180560
+      },
+      "query": {
+        "openMs": 37.629599999999996,
+        "openPeakKiB": 58116,
+        "queryMs": 23.507599999999996,
+        "queryPeakKiB": 66156
+      }
+    },
+    "installed": {
+      "metrics": {
+        "buildMs": 427.3217,
+        "parseMs": 130.0204,
+        "linkMs": 4.5400000000000205,
+        "graphPeakKiB": 114364,
+        "writeMs": 1.914700000000039,
+        "writePeakKiB": 114828,
+        "bytes": 180560
+      },
+      "query": {
+        "openMs": 42.608599999999996,
+        "openPeakKiB": 62060,
+        "queryMs": 30.6233,
+        "queryPeakKiB": 70088
+      }
+    }
+  },
+  "verifiedAt": "2026-12-27T09:21:37.721Z",
+  "exits": {
+    "plan": 0,
+    "check": 0,
+    "realworld": 0,
+    "mutations": 0,
+    "verifyAlpha": 0,
+    "enterprisePrecision": 1
+  },
+  "limits": [
+    "native POSIX not run",
+    "member-level precision still fails",
+    "stress profiles not rerun",
+    "no external validation of business labels"
+  ]
+}

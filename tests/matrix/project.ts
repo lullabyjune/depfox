@@ -4,7 +4,8 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import type { GraphReader } from '@depfox/core'
-import { screen, type Example } from '../../samples/esm-matrix/case.ts'
+import type { Example } from '../../samples/esm-matrix/case.ts'
+import { packages, probes } from './frozen.ts'
 import { cli, temporary } from '../helpers.ts'
 
 // All runtime imports must come from the selected package, including when
@@ -24,21 +25,20 @@ export const { components } = (await import(
 )) as typeof import('@depfox/consumer-components')
 
 export const scratch = temporary()
-const manifest = JSON.stringify({ type: 'module', dependencies: { 'react-router-dom': '6.0.0' } })
 
 function writeFixture(root: string, c: Example) {
   const dir = join(root, c.id)
   mkdirSync(dir)
-  for (const [file, source] of Object.entries(screen(c))) writeFileSync(join(dir, file), source)
+  for (const [file, source] of Object.entries(c.files)) writeFileSync(join(dir, file), source)
 }
 
 // A broken static dependency invalidates the whole native module. Its execution
 // cannot decide a static question about an unrelated, explicitly protected name.
 function probe(root: string, cases: Example[]) {
   const valid = cases.filter((c) => !c.issues?.length)
-  const inputs = valid.map(({ id, expected, read, tag }) => {
+  const inputs = valid.map(({ id, expected }) => {
     const directory = join(root, id)
-    writeFileSync(join(directory, 'native.mjs'), read + '; export const value=' + (tag ?? 'Render'))
+    writeFileSync(join(directory, 'native.mjs'), probes.get(id)!)
     return { id, directory, origin: Array.isArray(expected) ? expected : null }
   })
   if (!inputs.length) return new Map<string, unknown>()
@@ -82,7 +82,7 @@ export function build(cases: Example[]): Batch {
   const root = join(dir, 'app')
   const snapshot = join(dir, 'graph.json')
   mkdirSync(root, { recursive: true })
-  writeFileSync(join(root, 'package.json'), manifest)
+  writeFileSync(join(root, 'package.json'), packages.get(cases[0]!.id)!)
   for (const c of cases) writeFixture(root, c)
   const batch: Batch = { root, snapshot, native: new Map() }
   try {

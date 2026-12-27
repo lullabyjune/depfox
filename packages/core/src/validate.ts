@@ -1,6 +1,12 @@
 import { createHash } from 'node:crypto'
 import { snapshotSchema } from './schema.ts'
-import type { ReadSnapshot, Reference, ReferenceId, Snapshot } from './model.ts'
+import {
+  SCHEMA_VERSION,
+  type ReadSnapshot,
+  type ReadReference,
+  type ReferenceId,
+  type Snapshot,
+} from './model.ts'
 import { check, checkLinks } from './links.ts'
 
 function checkAliases(s: ReadSnapshot) {
@@ -28,12 +34,21 @@ function checkAliases(s: ReadSnapshot) {
   }
 }
 
-function checkReferences(s: ReadSnapshot) {
+// 引用的所有者、导入绑定与实际声明必须相互印证。只读索引以此为前提。
+function checkReferences(s: ReadSnapshot, files: ReadonlyMap<string, number>) {
   checkAliases(s)
   const plugins = new Set(s.meta.plugins)
   for (const r of s.references) {
     const owner = s.symbols[r.owner]
     check(owner, 'reference owner')
+    if (r.dynamicReads) {
+      check(r.usage === 'call', 'dynamic reads require a call')
+      // 同一个调用的返回值可以在更晚的语句或更早定义的闭包中消费。
+      // 读取位置必须在同一份源码内，但不能强求落在调用所在行。
+      const lines = files.get(r.file)!
+      for (const site of r.dynamicReads)
+        check(site.line <= site.end && site.end <= lines, 'dynamic read location')
+    }
     if (r.source !== null) {
       const source = s.symbols[r.source]
       check(source, 'reference source')
@@ -58,12 +73,13 @@ function checkReferences(s: ReadSnapshot) {
   }
 }
 
-export function precision(ref: Pick<Reference, 'usage'>) {
-  return ref.usage === 'member' ? 'widened' : 'declaration'
+/** 写入规则与加载校验共用同一判定，避免离线查询漏掉某一个已知的精度损失。 */
+export function precision(ref: Pick<ReadReference, 'usage' | 'dynamicReads'>) {
+  if (ref.usage === 'member' || ref.dynamicReads) return 'widened'
+  return 'declaration'
 }
 
-// A v3 rule represents one complete use of a declaration for the single
-// default target. Distinct occurrences, including on the same line, survive.
+// 声明对唯一，证据不丢失。同一行两次读取对应两个 ReferenceId。
 function checkEdges(s: ReadSnapshot) {
   const evidence = new Set<ReferenceId>()
   const pairs = new Set<string>()
@@ -163,21 +179,27 @@ function checkLocations(s: ReadSnapshot) {
 function checked(input: unknown): Snapshot {
   if (input && typeof input === 'object' && 'meta' in input) {
     const meta = input.meta
-    if (meta && typeof meta === 'object' && 'schemaVersion' in meta && meta.schemaVersion !== 3) {
-      throw new Error('Unsupported snapshot version. Rebuild the snapshot using schema v3')
+    if (
+      meta &&
+      typeof meta === 'object' &&
+      'schemaVersion' in meta &&
+      meta.schemaVersion !== SCHEMA_VERSION
+    ) {
+      throw new Error(
+        'Unsupported snapshot version. Rebuild the snapshot using schema v' + SCHEMA_VERSION,
+      )
     }
   }
   const s = snapshotSchema.parse(input)
   const files = checkLocations(s)
   checkLinks(s, files)
-  checkReferences(s)
+  checkReferences(s, files)
   checkEdges(s)
   checkFacts(s)
   return s
 }
 
-// A content ID covers all record fields and ordered arrays except the ID
-// itself. Sorting object keys also normalizes arbitrary JSON inside facts.
+// 快照身份覆盖有序记录和插件附加的 JSON。只规范对象键序，数组顺序决定表内编号。
 function identity(s: Snapshot) {
   const data = { ...s, meta: { ...s.meta, snapshotId: undefined } }
   const json = JSON.stringify(data, (_key, value: unknown) => {
@@ -198,7 +220,7 @@ function freeze(value: unknown) {
   Object.freeze(value)
 }
 
-// Only the writer may issue an identity. Readers never repair a stale one.
+/** 仅写端能够签发内容标识。读取旧快照时不能重算并覆盖原有标识。 */
 export function finalize(input: unknown): ReadSnapshot {
   const s = checked(input)
   s.meta.snapshotId = identity(s)
@@ -206,6 +228,7 @@ export function finalize(input: unknown): ReadSnapshot {
   return s
 }
 
+/** 先检查跨表关系，再核对外部声明的快照身份，最后冻结供多个查询共享。 */
 export function validate(input: unknown): ReadSnapshot {
   const s = checked(input)
   check(s.meta.snapshotId === identity(s), 'snapshot identity mismatch')

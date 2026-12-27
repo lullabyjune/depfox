@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { test, expectValue, expectFailure } from '../contracts/scenario.mjs'
 import {
   fixture,
   build,
@@ -13,9 +13,12 @@ import {
   manifest,
 } from './project.mjs'
 const route = "import {Route} from 'react-router-dom'\n"
-const set = (values) => [...new Set(values)].sort()
-function expectPages(result, expected) {
-  assert.deepEqual([...result.pages].sort(), [...expected].sort())
+function expectPages(key, result, expected) {
+  expectValue(key, [...result.pages].sort(), [...expected].sort())
+  assert.deepEqual(
+    [...new Set(result.paths.map((p) => p.mount.data.path))].sort(),
+    [...expected].sort(),
+  )
 }
 
 const pages =
@@ -29,10 +32,10 @@ test('Q01 A1: editing a guaranteed write to Button cannot be a clean miss', () =
   app.write('lib.tsx', src.replace('before', 'after'))
   app.commit()
   const g = app.snapshot()
-  expectPages(g.select('lib.tsx', 'symbol', 'Button'), ['/dashboard'])
+  expectPages('write.propagation', g.select('lib.tsx', 'symbol', 'Button'), ['/dashboard'])
   const changed = [g.select('lib.tsx', 'line', 3), g.diff(base)]
   for (const hit of changed) {
-    expectPages(hit, ['/dashboard'])
+    expectPages('write.propagation', hit, ['/dashboard'])
     assert.deepEqual(hit.diagnostics, [])
     assert.equal(hit.status, 'matched')
   }
@@ -49,9 +52,9 @@ test('Q02 R10: deleting a line in a private function must not select its namesak
   app.write('home.tsx', src.replace('  const unused=0\n', ''))
   app.commit()
   const g = app.snapshot()
-  expectPages(g.select('home.tsx', 'declaration', 'Button'), ['/home'])
-  expectPages(g.select('home.tsx', 'export', 'Button'), ['/secondary'])
-  expectPages(g.diff(base), ['/home'])
+  expectPages('git.deletion', g.select('home.tsx', 'declaration', 'Button'), ['/home'])
+  expectPages('git.deletion', g.select('home.tsx', 'export', 'Button'), ['/secondary'])
+  expectPages('git.deletion', g.diff(base), ['/home'])
 })
 
 test('Q03 A1: changing one imported binding affects its local render and its forwarded consumers', () => {
@@ -63,8 +66,8 @@ test('Q03 A1: changing one imported binding affects its local render and its for
       route +
       "import {Local,Save} from './index'\nconst Pub=()=> <Save/>\nexport const App=()=> <><Route path='/local' element={<Local/>}/><Route path='/pub' element={<Pub/>}/></>",
   }).snapshot()
-  expectPages(g.select('index.tsx', 'line', 2), ['/pub'])
-  expectPages(g.select('index.tsx', 'line', 1), ['/pub', '/local'])
+  expectPages('range.changed', g.select('index.tsx', 'line', 2), ['/pub'])
+  expectPages('range.changed', g.select('index.tsx', 'line', 1), ['/pub', '/local'])
 })
 
 test('Q04 A1: changing adjacent header and registration lines must cover both edits', () => {
@@ -73,9 +76,9 @@ test('Q04 A1: changing adjacent header and registration lines must cover both ed
       route +
       "const Page=()=>null\nfunction App(){return <>\n  <header>Report</header>\n  <Route path='/orders' element={<Page/>}/>\n</>}\nexport const Root=()=> <Route path='/' element={<App/>}/>",
   }).snapshot()
-  expectPages(g.select('app.tsx', 'line', 4), ['/'])
-  expectPages(g.select('app.tsx', 'line', 5), ['/orders'])
-  expectPages(g.select('app.tsx', 'line', '4-5'), ['/', '/orders'])
+  expectPages('mount.pages', g.select('app.tsx', 'line', 4), ['/'])
+  expectPages('mount.pages', g.select('app.tsx', 'line', 5), ['/orders'])
+  expectPages('mount.pages', g.select('app.tsx', 'line', '4-5'), ['/', '/orders'])
 })
 
 function screen(alias, element, path) {
@@ -92,16 +95,16 @@ function screen(alias, element, path) {
 }
 test('Q05 A4: a local const alias at a mount must not create an extra outer page', () => {
   const direct = screen('', '<Page/>', "'/orders'")
-  expectPages(direct.select('app.tsx', 'symbol', 'Button'), ['/orders'])
+  expectPages('mount.pages', direct.select('app.tsx', 'symbol', 'Button'), ['/orders'])
   const alias = screen('const P=Page', '<P/>', "'/orders'")
-  expectPages(alias.select('app.tsx', 'symbol', 'Button'), ['/orders'])
+  expectPages('mount.pages', alias.select('app.tsx', 'symbol', 'Button'), ['/orders'])
 })
 test('Q06 A4: an unknown route with a conditional child retains the use without promoting the parent', () => {
   const g = screen('const url=location.pathname, ok=location.hash', 'ok ? <Page/> : null', '{url}')
   const hit = g.select('app.tsx', 'symbol', 'Button')
   assert(hit.direct.some((d) => d.ownerName === 'Page' && d.line === 3))
   assert(hit.diagnostics.some((d) => d.code === 'unknown-route'))
-  expectPages(hit, [])
+  expectPages('mount.pages', hit, [])
 })
 test('Q07 B2: a computed key of an erased interface must not trigger a runtime regression', () => {
   const g = fixture({
@@ -110,7 +113,7 @@ test('Q07 B2: a computed key of an erased interface must not trigger a runtime r
       route +
       "import {field} from './defs'\nfunction Page(){interface Props{[field]: string}; return null}\nexport const App=()=> <Route path='/a' element={<Page/>}/>",
   }).snapshot()
-  expectPages(g.select('defs.ts', 'symbol', 'field'), [])
+  expectPages('space.noRuntime', g.select('defs.ts', 'symbol', 'field'), [])
 })
 
 test('Q08 R18: limiting scope must not redirect an explicit existing JS file to its TS sibling', () => {
@@ -120,12 +123,16 @@ test('Q08 R18: limiting scope must not redirect an explicit existing JS file to 
     'view.tsx': pages.replace("'./lib'", "'./lib.js'"),
   })
   const full = app.snapshot()
-  expectPages(full.select('lib.js', 'symbol', 'Button'), ['/dashboard'])
-  expectPages(full.select('lib.ts', 'symbol', 'Button'), [])
+  expectPages('resolve.package', full.select('lib.js', 'symbol', 'Button'), ['/dashboard'])
+  expectPages('resolve.package', full.select('lib.ts', 'symbol', 'Button'), [])
   const partial = app.snapshot('lib.ts', 'view.tsx')
   const hit = partial.select('lib.ts', 'symbol', 'Button')
-  expectPages(hit, [])
-  assert(hit.diagnostics.some((d) => d.file === 'view.tsx'))
+  expectPages('resolve.package', hit, [])
+  expectValue(
+    'resolve.package',
+    hit.diagnostics.filter((d) => d.file === 'view.tsx').map((d) => [d.line, d.code]),
+    [[2, 'excluded-request']],
+  )
 })
 
 test('Q09 A7: narrowing scope alone cannot prove one of two same-name packages is the provider', () => {
@@ -140,7 +147,7 @@ test('Q09 A7: narrowing scope alone cannot prove one of two same-name packages i
   })
   for (const g of [app.snapshot(), app.snapshot('apps/app', 'libs/one')]) {
     const hit = g.select('libs/one/index.tsx', 'symbol', 'Button')
-    expectPages(hit, [])
+    expectPages('resolve.package', hit, [])
     assert.equal(hit.status, 'incomplete')
   }
 })
@@ -158,14 +165,14 @@ test('Q10 B5: the documented Location can be a read symbol returned from the sam
   }
   const graph = open(build(app.root, ['.'], null, [plugin]).snapshot)
   const hit = impact(graph, [{ file: 'page.ts', name: 'Price' }])
-  assert(hit.symbols.some((s) => s.name === 'Order'))
+  expectValue('fact.edge', hit.symbols.map((s) => s.name).sort(), ['Order', 'Price'])
 })
 test('Q11 B3: an invalid numeric symbol ID should not be indistinguishable from an unused declaration', () => {
   const g = fixture({ 'source.ts': 'export const Unused=1' }).snapshot().read()
   const id = g.declarations('source.ts')[0].id
   assert.deepEqual(findReferences(g, id), [])
   assert.throws(() => g.symbol(999))
-  assert.throws(() => findReferences(g, 999))
+  expectFailure('range.invalid', () => findReferences(g, 999), /Invalid symbol ID/)
 })
 
 test('Q12 A5 boundary: a contradictory local reference from an adapter must not silently change the rendered component', () => {
@@ -187,7 +194,8 @@ test('Q12 A5 boundary: a contradictory local reference from an adapter must not 
       return summary
     },
   }
-  assert.throws(
+  expectFailure(
+    'adapter.invalid',
     () => open(buildWith(adapter, app.root, ['.'], null, [reactRoutes()]).snapshot),
     /reference|source|binding|symbol|local/i,
   )
@@ -210,8 +218,8 @@ test('Q13 Control: different branches change different components, only the feat
   app.write('Button.tsx', 'export const Button=()=> <button>green</button>\n')
   app.commit()
   const hit = app.snapshot().diff(target)
-  expectPages(hit, ['/order'])
-  assert.equal(hit.changes.mergeBase, common)
+  expectPages('git.mergeBase', hit, ['/order'])
+  expectValue('git.mergeBase', hit.changes.mergeBase, common)
 })
 
 test('Q14 Control: each input keeps only its own pages, including no-use and outside cases', () => {
@@ -226,17 +234,29 @@ test('Q14 Control: each input keeps only its own pages, including no-use and out
   inputs.push({ file: 'outside.ts', name: 'Out' })
   for (const order of [inputs, [...inputs].reverse()]) {
     const hit = impact(g, order)
-    expectPages(hit, ['/a', '/b'])
+    expectPages('impact.pages', hit, ['/a', '/b'])
     assert.equal(hit.status, 'incomplete')
-    const actual = Object.fromEntries(
-      hit.origins.map((o) => [o.input.name, [o.status, set(o.pages)]]),
+    expectValue(
+      'impact.inputs',
+      hit.origins.map((o) => o.input),
+      order,
     )
-    assert.deepEqual(actual, {
+    const expected = {
       A: ['matched', ['/a']],
       B: ['matched', ['/b']],
       Unused: ['zero', []],
       Out: ['out-of-scope', []],
-    })
+    }
+    expectValue(
+      'impact.inputs',
+      hit.origins.map((o) => o.pages),
+      order.map((o) => expected[o.name][1]),
+    )
+    expectValue(
+      'scope.states',
+      hit.origins.map((o) => o.status),
+      order.map((o) => expected[o.name][0]),
+    )
     const paths = hit.paths.map((p) => [
       p.path[0].symbol.name,
       p.path.at(-1).symbol.name,

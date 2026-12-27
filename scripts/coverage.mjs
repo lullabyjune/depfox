@@ -42,6 +42,39 @@ function spaces() {
   return ids
 }
 
+export function legacyCases() {
+  return {
+    unit: Object.keys(catalog.unit),
+    integration: [
+      ...Object.keys(catalog.integration),
+      ...numbered('K', 5),
+      ...numbered('L', 42),
+      ...numbered('V', 7),
+      ...numbered('F', 27),
+    ],
+    behavior: [
+      ...numbered('Q', 14),
+      ...numbered('P', 30),
+      'H01',
+      'B01',
+      'B02',
+      ...spaces(),
+      ...edits(),
+      ...mixed(),
+      'W-live-before',
+      'W-live-after',
+      'W-captured-before',
+      'W-captured-after',
+    ],
+    realworld: Object.keys(catalog.realworld),
+  }
+}
+
+export function caseIds(suite, names) {
+  const byName = new Map(Object.entries(catalog[suite] ?? {}).map(([id, title]) => [title, id]))
+  return names.map((name) => byName.get(name) ?? name.split(' ')[0])
+}
+
 export function verifyCoverage(suite, names) {
   assert.equal(new Set(names).size, names.length, 'Duplicate case name')
   const ids = names.map((name) => name.split(' ')[0])
@@ -54,19 +87,7 @@ export function verifyCoverage(suite, names) {
     )
   }
   if (suite === 'behavior') {
-    const required = [
-      ...numbered('Q', 14),
-      ...numbered('P', 30),
-      'H01',
-      'B01',
-      ...spaces(),
-      ...edits(),
-      ...mixed(),
-      'W-live-before',
-      'W-live-after',
-      'W-captured-before',
-      'W-captured-after',
-    ]
+    const required = legacyCases().behavior
     assert.deepEqual(ids.sort(), required.sort(), 'Behavior inventory changed')
   }
   if (suite === 'integration') {

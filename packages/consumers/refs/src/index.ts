@@ -19,10 +19,12 @@ import {
   type State,
 } from '@depfox/query'
 
+/** 缺省只列值使用。要检查类型引用或插件证据，可显式指定 usage。 */
 export function findReferences(g: GraphReader, id: SymbolId, usage?: Reference['usage']) {
   return g.references(id).filter((r) => (usage ? r.usage === usage : isValueUse(r)))
 }
 
+// 未使用的导入也关系到接口下线。按所选出口收集绑定和转发，不从使用点反推导入清单。
 function importsAndForwards(g: GraphReader, roots: Set<State>) {
   const via = new Set<ReadBinding>()
   const forwards = new Set<ReadExportEntry>()
@@ -45,6 +47,7 @@ function importsAndForwards(g: GraphReader, roots: Set<State>) {
   return { bindings, forwards: [...forwards] }
 }
 
+/** 按引用位置返回直接使用，按声明返回间接使用。间接可达性不需要构建页面解释路径。 */
 export function refs(g: GraphReader, selectors: readonly Selector[]) {
   const { selections, roots } = locate(g, selectors)
   const direct = directEvidence(g, roots)
@@ -57,6 +60,7 @@ export function refs(g: GraphReader, selectors: readonly Selector[]) {
       for (const d of warnings) if (d.code === 'unknown-contract') issues.push(d)
     },
   })
+  // 环会再次经过起点，菱形也可能绕路抵达直接使用者，两者都不重复列入间接结果。
   const omit = new Set([...Array.from(roots, symbolOf), ...direct.map((r) => r.owner)])
   const indirect = [...new Set(Array.from(states, symbolOf))]
     .filter((id) => !omit.has(id))
