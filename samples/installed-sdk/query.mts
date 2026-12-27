@@ -6,10 +6,10 @@ import {
   type Consumer,
   type ModuleRequest,
   type Reference,
-} from 'depfox'
-import { refs, findReferences } from 'depfox/consumers/refs'
-import { impact } from 'depfox/consumers/impact'
-import { components } from 'depfox/consumers/components'
+} from '@nightyang/depfox'
+import { refs, findReferences } from '@nightyang/depfox/consumers/refs'
+import { impact } from '@nightyang/depfox/consumers/impact'
+import { components } from '@nightyang/depfox/consumers/components'
 
 const renders: Consumer<SymbolId, readonly number[]> = {
   run(graph, id) {

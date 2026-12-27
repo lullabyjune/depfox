@@ -96,12 +96,12 @@ pnpm install --frozen-lockfile
 pnpm test:plan
 pnpm check
 pnpm realworld
-pwsh -NoProfile -File scripts/verify-alpha.ps1 -Destination .depfox/npm-alpha3
+pwsh -NoProfile -File scripts/verify-alpha.ps1 -Destination .depfox/nightyang-alpha3
 ```
 
 构建从 esbuild 的实际输出收集依赖及许可证。[打包脚本](../scripts/stage-package.mjs)按本轮构建清单核对摘要，向空目录复制入口、类型、第三方许可、项目许可证、说明及变更日志。工作区开发依赖只留在源码仓库。验收脚本离线安装生成的 tarball，检查文件集合和内容，直接从 README 读取示例，同时运行 SDK 与跨模块回归。
 
-维护者确认发布后，对**验收过的同一份归档**执行 `npm publish <归档路径> --access public --tag alpha`。发布前后分别查询 registry，确认版本、`alpha` 与 `latest`，核对下载摘要并在空目录安装 `depfox@alpha` 复验。首次发布没有既有稳定版，需实查 dist-tags。切勿把 alpha 当作稳定版提升。后续正式版另行设置版本与标签。
+维护者确认发布后，对**验收过的同一份归档**执行 `npm publish <归档路径> --access public --tag alpha`。发布前后分别查询 registry，确认版本、`alpha` 与 `latest`，核对下载摘要并在空目录安装 `@nightyang/depfox@alpha` 复验。首次发布没有既有稳定版，需实查 dist-tags。切勿把 alpha 当作稳定版提升。后续正式版另行设置版本与标签。
 
 ## 4. 每次正式发布前必须通过 alpha
 

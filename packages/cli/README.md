@@ -9,7 +9,7 @@ Which pages need testing after a price change? DepFox traces JavaScript and Type
 In a new directory, install the CLI and create `shop.tsx` with the following contents.
 
 ```sh
-npm install --save-dev depfox@alpha
+npm install --save-dev @nightyang/depfox@alpha
 ```
 
 ```tsx
@@ -39,8 +39,8 @@ The change reaches `/cart` through `Total` and `Cart`. The audit page in the sam
 
 ```js
 import { readFileSync } from 'node:fs'
-import { parse } from 'depfox'
-import { impact } from 'depfox/consumers/impact'
+import { parse } from '@nightyang/depfox'
+import { impact } from '@nightyang/depfox/consumers/impact'
 
 const graph = parse(readFileSync('shop.json', 'utf8'))
 const result = impact(graph, [{ file: 'shop.tsx', name: 'discount' }])

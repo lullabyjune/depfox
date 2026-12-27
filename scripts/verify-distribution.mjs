@@ -5,8 +5,7 @@ import { join } from 'node:path'
 import { digest, inventory, notices } from './distribution.mjs'
 
 // 逐个核对 npm 实际安装的文件。缺少声明、意外带入调试文件、替换入口均须拒绝。
-export function verifyDistribution(dir, manifest) {
-  const root = join(dir, 'node_modules/depfox')
+export function verifyDistribution(root, manifest) {
   const expected = JSON.parse(readFileSync('packages/cli/package.json', 'utf8'))
   delete expected.devDependencies
   assert.deepEqual(manifest, expected)
@@ -29,14 +28,15 @@ export function verifyDistribution(dir, manifest) {
 }
 
 /** 直接取用户拿到的示例，在一个没有业务依赖的新目录运行。 */
-export function verifyQuickStart(dir) {
-  const pkg = join(dir, 'node_modules/depfox')
+export function verifyQuickStart(dir, pkg, manifest) {
   const readme = readFileSync(join(pkg, 'README.md'), 'utf8')
+  assert(readme.includes('npm install --save-dev ' + manifest.name + '@alpha'))
+  assert(readme.includes("from '" + manifest.name + "/consumers/impact'"))
   const source = readme.match(/```tsx\r?\n([\s\S]*?)```/)[1]
   const cwd = join(dir, 'quick-start')
   mkdirSync(cwd)
   writeFileSync(join(cwd, 'shop.tsx'), source)
-  const cli = join(pkg, 'dist/depfox.js')
+  const cli = join(pkg, manifest.bin.depfox)
   const run = (...args) =>
     JSON.parse(execFileSync(process.execPath, [cli, ...args], { cwd, encoding: 'utf8' }))
   run('build', '--root', '.', '--out', 'shop.json')

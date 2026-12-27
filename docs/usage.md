@@ -30,14 +30,14 @@ node packages/cli/dist/depfox.js components --snapshot orders.json --file src/pa
 
 ## 在 Node 中离线使用
 
-安装本地 `depfox@0.1.0-alpha.3` 归档后，在 ESM 项目中按需引入查询。示例使用前一步生成的订单快照。旧版图需要重新构建，分支重放的变更文件也要重新生成。
+使用 `npm install --save-dev @nightyang/depfox@alpha` 安装后，在 ESM 项目中按需引入查询。示例使用前一步生成的订单快照。旧版图需要重新构建，分支重放的变更文件也要重新生成。
 
 ```js
 import { readFileSync } from 'node:fs'
-import { parse } from 'depfox'
-import { refs, findReferences } from 'depfox/consumers/refs'
-import { impact } from 'depfox/consumers/impact'
-import { components } from 'depfox/consumers/components'
+import { parse } from '@nightyang/depfox'
+import { refs, findReferences } from '@nightyang/depfox/consumers/refs'
+import { impact } from '@nightyang/depfox/consumers/impact'
+import { components } from '@nightyang/depfox/consumers/components'
 
 const graph = parse(readFileSync('orders.json', 'utf8'))
 const change = [{ file: 'src/ui/Button.tsx', name: 'Button' }]
@@ -47,7 +47,7 @@ console.log(impact(graph, change).pages)
 console.log(components(graph, '/order').direct)
 ```
 
-[安装包样例](../samples/installed-sdk/)演示 TypeScript 接口和自定义 Consumer。程序化构图、插件与 Git 入口在 `depfox/build`。
+[安装包样例](../samples/installed-sdk/)演示 TypeScript 接口和自定义 Consumer。程序化构图、插件与 Git 入口在 `@nightyang/depfox/build`。
 
 ## 怎样核对动态字段
 
@@ -55,7 +55,7 @@ console.log(components(graph, '/order').direct)
 
 ## 分支回归与离线重放
 
-安装本地包后使用 `depfox` 命令。选择干净的 Git 仓库根目录，快照和变更文件放到仓库外。输出文件须为新路径。默认扫描整个根目录下的 JS/TS 源码，也可重复传入 `--scope` 同时包含应用与共享包。
+下文的 `depfox` 代表本地安装后的 `npx depfox` 命令。选择干净的 Git 仓库根目录，快照和变更文件放到仓库外。输出文件须为新路径。默认扫描整个根目录下的 JS/TS 源码，也可重复传入 `--scope` 同时包含应用与共享包。
 
 ```sh
 depfox build --root ../app --scope apps --scope packages --out graph.json

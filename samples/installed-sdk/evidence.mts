@@ -1,4 +1,4 @@
-import { build, type BuildPlugin } from 'depfox/build'
+import { build, type BuildPlugin } from '@nightyang/depfox/build'
 function plugin(useSymbol: boolean): BuildPlugin {
   return {
     id: 'business-pricing',

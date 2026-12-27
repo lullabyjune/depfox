@@ -8,7 +8,9 @@ const dir = process.argv[2]
 mkdirSync(dir)
 const pkg = JSON.parse(readFileSync('packages/cli/package.json', 'utf8'))
 delete pkg.devDependencies
-assert.equal(pkg.name, 'depfox')
+assert.equal(pkg.name, '@nightyang/depfox')
+assert.equal(pkg.bin.depfox, 'dist/depfox.js')
+assert.equal(pkg.publishConfig.access, 'public')
 assert.equal(pkg.license, 'MIT')
 assert.equal(pkg.publishConfig.tag, 'alpha')
 assert.match(pkg.version, /^\d+\.\d+\.\d+-alpha\.\d+$/)

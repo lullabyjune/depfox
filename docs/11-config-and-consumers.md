@@ -4,7 +4,7 @@
 
 ## M1 查询入口
 
-从 `depfox` 打开快照，按需引入 `depfox/consumers/refs`、`depfox/consumers/impact`、`depfox/consumers/components`。内部 `packages/query` 共享选择器定位、证据、传播状态与结果上下文。三类业务结果各由对应 Consumer 生成。构图入口单列为 `depfox/build`。
+从 `@nightyang/depfox` 打开快照，按需引入 `@nightyang/depfox/consumers/refs`、`@nightyang/depfox/consumers/impact`、`@nightyang/depfox/consumers/components`。内部 `packages/query` 共享选择器定位、证据、传播状态与结果上下文。三类业务结果各由对应 Consumer 生成。构图入口单列为 `@nightyang/depfox/build`。
 
 查询应区分当前匹配、可证明零命中、范围外和证据不全。联合查询保留每个输入的结果，批次可以同时有命中与缺口。按注册行或出口查询时约束首跳。查询声明可覆盖其不同出口和普通使用。详见[逐输入反例](../tests/behavior/decisions.test.mjs)。
 
@@ -114,8 +114,8 @@ Core 的读接口只按快照中的键和索引返回记录。Consumer 决定哪
 **复用示例。** 同一组件中有 `<Button />` 和 `<Slot component={Button} />`。下线扫描要看到两处，统计直接渲染只取第一处。两种查询读取同一份快照。Refs 可以把筛选逻辑导出为标准函数，业务 Consumer 直接调用。以下为接口示意。
 
 ```ts
-import type { GraphReader, SymbolId } from 'depfox'
-import { findReferences } from 'depfox/consumers/refs'
+import type { GraphReader, SymbolId } from '@nightyang/depfox'
+import { findReferences } from '@nightyang/depfox/consumers/refs'
 
 export function findDirectRenders(graph: GraphReader, id: SymbolId) {
   return findReferences(graph, id, { usage: 'jsx' })

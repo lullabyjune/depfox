@@ -36,7 +36,7 @@ const commands: Record<string, Command> = {
 function run(g: GraphReader, input: Input) {
   const entries = Object.entries(commands).map(([id, run]) => ({
     id,
-    source: 'depfox/consumers/' + id,
+    source: '@nightyang/depfox/consumers/' + id,
     create: () => ({ run }),
   }))
   return consume(

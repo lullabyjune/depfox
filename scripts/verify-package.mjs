@@ -7,10 +7,12 @@ import { verifyDistribution, verifyQuickStart } from './verify-distribution.mjs'
 
 const dir = resolve(process.argv[2])
 const node = (...args) => execFileSync(process.execPath, args, { cwd: dir, stdio: 'inherit' })
-const manifest = JSON.parse(readFileSync(join(dir, 'node_modules/depfox/package.json'), 'utf8'))
+const name = JSON.parse(readFileSync('packages/cli/package.json', 'utf8')).name
+const root = join(dir, 'node_modules', name)
+const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
 assert.deepEqual(manifest.dependencies ?? {}, {})
-verifyDistribution(dir, manifest)
-verifyQuickStart(dir)
+verifyDistribution(root, manifest)
+verifyQuickStart(dir, root, manifest)
 for (const file of ['build.mts', 'query.mts', 'evidence.mts'])
   copyFileSync(resolve('samples/installed-sdk', file), join(dir, file))
 const tsc = createRequire(import.meta.url).resolve('typescript/bin/tsc')
@@ -44,4 +46,4 @@ import {readFileSync} from 'node:fs'
 check(readFileSync('graph.json','utf8'))`,
 )
 node('--permission', '--allow-fs-read=' + dir, 'check.mjs')
-console.log('Installed SDK checks passed for depfox@' + manifest.version)
+console.log('Installed SDK checks passed for ' + manifest.name + '@' + manifest.version)

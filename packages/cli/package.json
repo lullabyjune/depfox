@@ -1,5 +1,5 @@
 {
-  "name": "depfox",
+  "name": "@nightyang/depfox",
   "version": "0.1.0-alpha.3",
   "description": "Trace JavaScript and TypeScript changes to React pages, inspect references and query dependency snapshots offline.",
   "keywords": [

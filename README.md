@@ -23,7 +23,7 @@ DepFox 是面向多语言扩展的源码依赖分析引擎，首版从 JS、TS �
 
 ## Quick Start
 
-当前版本为 **0.1.0-alpha.3**，需要 Node.js 22.14+。预览版使用 `alpha` 标签，详见[安装与最小示例](packages/cli/README.md)。升级后请[重新生成快照和变更文件](docs/32-m1-v4-acceptance.md#从旧版本升级)。
+当前版本为 **0.1.0-alpha.3**，需要 Node.js 22.14+。npm 预览包 `@nightyang/depfox` 使用 `alpha` 标签，CLI 命令为 `depfox`，详见[安装与最小示例](packages/cli/README.md)。升级后请[重新生成快照和变更文件](docs/32-m1-v4-acceptance.md#从旧版本升级)。
 
 在 DepFox 仓库根目录用 pnpm 11.25.0 运行完整演示。
 

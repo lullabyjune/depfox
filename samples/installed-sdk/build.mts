@@ -1,5 +1,5 @@
-import { build, reactRoutes, type BuildPlugin } from 'depfox/build'
-import type { Plugin, LanguageAdapter } from 'depfox'
+import { build, reactRoutes, type BuildPlugin } from '@nightyang/depfox/build'
+import type { Plugin, LanguageAdapter } from '@nightyang/depfox'
 export function create(root: string) {
   const phases: string[] = []
   const subscriber: BuildPlugin = {
