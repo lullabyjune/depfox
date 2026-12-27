@@ -1,12 +1,37 @@
 {
   "name": "depfox",
   "version": "0.1.0-alpha.3",
+  "description": "Trace JavaScript and TypeScript changes to React pages, inspect references and query dependency snapshots offline.",
+  "keywords": [
+    "static-analysis",
+    "dependency-graph",
+    "change-impact",
+    "javascript",
+    "typescript",
+    "react",
+    "cli"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lullabyjune/depfox.git",
+    "directory": "packages/cli"
+  },
+  "homepage": "https://github.com/lullabyjune/depfox#readme",
+  "bugs": {
+    "url": "https://github.com/lullabyjune/depfox/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "tag": "alpha"
+  },
   "type": "module",
   "bin": {
-    "depfox": "./dist/depfox.js"
+    "depfox": "dist/depfox.js"
   },
   "files": [
-    "dist"
+    "dist",
+    "CHANGELOG.md"
   ],
   "engines": {
     "node": ">=22.14"

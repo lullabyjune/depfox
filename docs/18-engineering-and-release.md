@@ -87,7 +87,23 @@ samples/
 
 关键验收在隔离目录执行。进程 A 用待测试的 CLI 生成 JSON。进程 B 只有查询工具和该产物，不能访问样例源码、Git、业务插件或原工作区的 node_modules。比较两边的查询结果和证据。Git 用例在临时副本建立基线，原始样例保持不变。固定真实项目需记录来源、提交、运行范围和人工标注依据。
 
-## 3. 每次正式发布前必须通过 alpha
+## 3. 当前单包 alpha 发布
+
+[双平台 CI](../.github/workflows/verify.yml) 在 Linux 和 Windows 分别运行工作区、真实项目及安装包验收。CI 只读仓库，不能发布 npm。准备[指定版本的 RealWorld](24-m1-validation.md#复现) 后，在仓库根目录运行以下命令。
+
+```powershell
+pnpm install --frozen-lockfile
+pnpm test:plan
+pnpm check
+pnpm realworld
+pwsh -NoProfile -File scripts/verify-alpha.ps1 -Destination .depfox/npm-alpha3
+```
+
+构建从 esbuild 的实际输出收集依赖及许可证。[打包脚本](../scripts/stage-package.mjs)按本轮构建清单核对摘要，向空目录复制入口、类型、第三方许可、项目许可证、说明及变更日志。工作区开发依赖只留在源码仓库。验收脚本离线安装生成的 tarball，检查文件集合和内容，直接从 README 读取示例，同时运行 SDK 与跨模块回归。
+
+维护者确认发布后，对**验收过的同一份归档**执行 `npm publish <归档路径> --access public --tag alpha`。发布前后分别查询 registry，确认版本、`alpha` 与 `latest`，核对下载摘要并在空目录安装 `depfox@alpha` 复验。首次发布没有既有稳定版，需实查 dist-tags。切勿把 alpha 当作稳定版提升。后续正式版另行设置版本与标签。
+
+## 4. 每次正式发布前必须通过 alpha
 
 建议遵循 [SemVer 预发布版本](https://semver.org/#spec-item-9)、[Changesets 预发布流程](https://changesets.dev/guide/prereleases) 和 [npm dist-tag](https://docs.npmjs.com/cli/v11/commands/npm-dist-tag/)。这些机制提供版本和渠道管理。强制每个正式版本先通过 alpha 是本项目的发布要求，包括补丁版本。
 
@@ -99,6 +115,6 @@ samples/
 | 正式候选 | 对通过的候选执行 `pnpm changeset pre exit` 后再执行 `pnpm changeset version`，生成 0.1.0。重新打包，核对版本、内部依赖、变更日志与实际文件 | 仅允许必要的版本及发布元数据差异。正式包重新隔离安装并复跑集成回归。若实现、构建输入或实际行为变化，返回 alpha |
 | 正式发布 | 由受控发布任务发布正式版本，核实 registry 中的版本与 latest | 没有对应 alpha 通过记录时拒绝发布。发布后按实际安装版本做最小 CLI 验证 |
 
-**首次发布需要特殊处理。** Changesets 的[新包说明](https://changesets.dev/guide/prereleases)指出，首次在预发布模式发布的新包仍会同时得到 latest。建议新包的 alpha 先用 CI 制品分发，多包相互依赖时可在隔离的临时 registry 测试整批包。首个通过验收的正式版再进入公共 npm。以后新增包也要检查这一条件。
+**未来采用 Changesets 时需重新检查首次发布行为。** Changesets 的[新包说明](https://changesets.dev/guide/prereleases)涉及预发布模式中新增包的 latest 行为。多包相互依赖时可在隔离的临时 registry 测试整批包。当前单包使用上一节的显式 npm 标签流程。
 
 已有正式版本的包可以走公开 alpha 渠道。发布前后核对 latest 仍指向原正式版本，试用者显式安装 `@alpha` 或锁定完整版本。正式发布必须生成稳定版本号，单纯把 latest 移到带 alpha 后缀的版本不能满足要求。Changesets 的预发布模式作用于整个仓库，版本规划时要一起检查受影响的内部依赖和新增包。

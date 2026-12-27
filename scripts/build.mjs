@@ -2,11 +2,13 @@ import { build } from 'esbuild'
 import ts from 'typescript'
 import { dirname, resolve, relative } from 'node:path'
 import { writeFileSync, mkdirSync } from 'node:fs'
+import { recordDistribution } from './distribution.mjs'
 
 const source = 'packages/cli/src'
 const names = ['refs', 'components', 'impact']
 const consumers = names.map((name) => 'consumers/' + name)
 const common = {
+  metafile: true,
   bundle: true,
   platform: 'node',
   target: 'node22',
@@ -14,13 +16,13 @@ const common = {
   outbase: source,
   format: 'esm',
 }
-await build({
+const cli = await build({
   ...common,
   entryPoints: [source + '/depfox.ts'],
   external: ['./producer.js', ...consumers.map((path) => './' + path + '.js')],
   banner: { js: '#!/usr/bin/env node' },
 })
-await build({
+const producer = await build({
   ...common,
   entryPoints: ['producer', 'build'].map((name) => source + '/' + name + '.ts'),
   banner: {
@@ -28,8 +30,11 @@ await build({
   },
 })
 const entries = ['index', 'build', ...consumers].map((path) => source + '/' + path + '.ts')
-await build({ ...common, entryPoints: entries.filter((path) => path !== source + '/build.ts') })
-declarations(entries)
+const queries = await build({
+  ...common,
+  entryPoints: entries.filter((path) => path !== source + '/build.ts'),
+})
+recordDistribution([cli, producer, queries], declarations(entries))
 
 function declarations(entries) {
   const config = ts.readConfigFile('tsconfig.json', ts.sys.readFile)
@@ -68,12 +73,18 @@ function declarations(entries) {
     throw new Error(
       diagnostics.map((d) => ts.flattenDiagnosticMessageText(d.messageText, '\n')).join('\n'),
     )
+  const published = new Set()
   for (const entry of entries)
-    publish(resolve(outDir, relative('packages', entry).replace(/\.ts$/, '.d.ts')), files)
+    publish(
+      resolve(outDir, relative('packages', entry).replace(/\.ts$/, '.d.ts')),
+      files,
+      published,
+    )
+  return published
 }
 
 // Follow the public declarations, never shipping parser internals or workspace-only type imports.
-function publish(file, files, seen = new Set()) {
+function publish(file, files, seen) {
   if (seen.has(file)) return
   seen.add(file)
   const text = files.get(file)

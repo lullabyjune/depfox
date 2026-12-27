@@ -3,11 +3,14 @@ import { execFileSync } from 'node:child_process'
 import { resolve, join } from 'node:path'
 import { createRequire } from 'node:module'
 import assert from 'node:assert/strict'
+import { verifyDistribution, verifyQuickStart } from './verify-distribution.mjs'
 
 const dir = resolve(process.argv[2])
 const node = (...args) => execFileSync(process.execPath, args, { cwd: dir, stdio: 'inherit' })
 const manifest = JSON.parse(readFileSync(join(dir, 'node_modules/depfox/package.json'), 'utf8'))
 assert.deepEqual(manifest.dependencies ?? {}, {})
+verifyDistribution(dir, manifest)
+verifyQuickStart(dir)
 for (const file of ['build.mts', 'query.mts', 'evidence.mts'])
   copyFileSync(resolve('samples/installed-sdk', file), join(dir, file))
 const tsc = createRequire(import.meta.url).resolve('typescript/bin/tsc')

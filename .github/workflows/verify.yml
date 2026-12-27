@@ -1,0 +1,48 @@
+name: Verify DepFox
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  acceptance:
+    name: M1 on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Keep the merge commit and its parents for the two Git replay checks.
+      # Only read this project's source. Never install its dependencies.
+      - name: Check out pinned RealWorld sample
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: gothinkster/react-redux-realworld-example-app
+          ref: cde269d554ac2f1f298c56dbeff1fbd12ee08b92
+          fetch-depth: 2
+          path: .realworld
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.22.3
+          package-manager-cache: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:plan
+      - run: pnpm check
+      - run: pnpm realworld
+      - name: Install and verify the npm archive offline
+        shell: pwsh
+        run: ./scripts/verify-alpha.ps1 -Destination .depfox/verified

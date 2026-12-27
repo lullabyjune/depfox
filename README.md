@@ -23,7 +23,9 @@ DepFox 是面向多语言扩展的源码依赖分析引擎，首版从 JS、TS �
 
 ## Quick Start
 
-在 DepFox 仓库根目录使用 Node.js 22.14+、pnpm 11.25.0。当前版本为 **0.1.0-alpha.3 内部试用候选**，尚未公开发布。升级后请[重新生成快照和变更文件](docs/32-m1-v4-acceptance.md#从旧版本升级)。
+当前版本为 **0.1.0-alpha.3**，需要 Node.js 22.14+。预览版使用 `alpha` 标签，详见[安装与最小示例](packages/cli/README.md)。升级后请[重新生成快照和变更文件](docs/32-m1-v4-acceptance.md#从旧版本升级)。
+
+在 DepFox 仓库根目录用 pnpm 11.25.0 运行完整演示。
 
 ```sh
 pnpm install --frozen-lockfile
@@ -83,7 +85,7 @@ flowchart LR
 
 | 里程碑 | 用户能解决的问题 | 状态 |
 | --- | --- | --- |
-| **M1 · 依赖快照与离线查询** | 从真实分支改动找到回归页面，核对直接引用，把同一份证据交给协作者 | 内部 alpha.3，[验收进度](docs/STATUS.md)，原生 POSIX 待补证 |
+| **M1 · 依赖快照与离线查询** | 从真实分支改动找到回归页面，核对直接引用，把同一份证据交给协作者 | alpha.3，[验收进度](docs/STATUS.md) |
 | **M2 · 更多工程场景** | 追踪懒加载、嵌套路由和复杂包入口，结合旧快照分析删除与改名，让 Agent 按需展开结果 | 规划中，按试用反馈排序 |
 | **M3 · 更细的影响范围** | 修改金额字段时排除只读状态的页面，区分 Web 与 H5 对同一组件的不同实现 | 规划中，优先解决真实误报与漏报 |
 
@@ -103,3 +105,5 @@ flowchart LR
 想补充一种项目写法，可以从一个最小案例开始，列出应该命中的入口、应该排除的入口，以及证据不足时应看到的提示。用 `pnpm check` 运行类型、代码规范、构建和回归检查。
 
 [开发约定](AGENTS.md) · [工程与发布](docs/18-engineering-and-release.md) · [设计索引](docs/README.md)
+
+DepFox 使用 [MIT 许可证](LICENSE)。npm 包内的 `dist/THIRD_PARTY_NOTICES.txt` 保留所分发依赖的版权与许可声明。
