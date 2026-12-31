@@ -65,7 +65,8 @@ export function merge(g: SnapshotDraft, s: LocalSummary): LinkedModule {
   }
   for (const [offset, id] of s.offsets) references.set(offset, reference(id))
   for (const row of s.diagnostics) g.diagnostics.push({ ...row })
-  return { file: s.file, failed: s.failed, locals, bindings, references }
+  const declarations = { first: symbolBase, count: s.symbols.length }
+  return { file: s.file, failed: s.failed, locals, bindings, references, declarations }
 }
 
 /** 相同端点只生成一条传播边。同一行的两次引用仍要保留两条独立证据。 */
@@ -102,6 +103,13 @@ export function linkContexts(g: SnapshotDraft, modules: ReadonlyMap<string, Link
       check()
       const id = modules.get(file)?.references.get(offset)
       if (id !== undefined) return readReference(g.references[id]!)
+    },
+    declaration(file, local) {
+      check()
+      const range = modules.get(file)?.declarations
+      if (!range || !Number.isInteger(local) || local < 0 || local >= range.count) return
+      const row = g.symbols[range.first + local]!
+      return Object.freeze({ ...row })
     },
     declarations(file) {
       check()

@@ -1,20 +1,28 @@
 # DepFox
 
-Which pages need testing after a price change? DepFox traces JavaScript and TypeScript dependencies to static React routes. Build a JSON snapshot once and query it offline, including on a machine without the source repository.
+Which features and pages need testing after a price change? DepFox traces JavaScript and TypeScript dependencies to annotated functions and static React routes. A snapshot can be queried offline, including on a machine without the source repository.
 
-**Alpha preview.** Requires Node.js 22.14 or later. The CLI reads source files without running application code or installing the application's dependencies.
+**M1.5 candidate · 0.1.0-alpha.4** requires Node.js 22.14 or later. The commands below use the local archive. The published `@nightyang/depfox@0.1.0-alpha.3` has the earlier CLI and schema v4. Rebuild snapshots and regenerate Git changes for schema v5.
 
 ## Try it
 
-In a new directory, install the CLI and create `shop.tsx` with the following contents.
+In a new directory containing the candidate archive, install DepFox. The CLI includes its analysis dependencies. You do not need React or a running application for this example.
 
 ```sh
-npm install --save-dev @nightyang/depfox@alpha
+npm install --save-dev ./nightyang-depfox-0.1.0-alpha.4.tgz
 ```
 
+Create `depfox.config.json` to enable feature labels. Static React routes are enabled by default.
+
+```json
+{ "features": true, "routes": true }
+```
+
+Create `shop.tsx`. Each `@feat` tag has a stable key followed by a display name.
+
 ```tsx
-// This static example assumes a global Route component.
 export const discount = (price: number) => price * 0.9
+/** @feat cart.discount Apply cart discount */
 const Total = () => <strong>{discount(100)}</strong>
 const Cart = () => <Total />
 const Audit = () => <p>History</p>
@@ -26,16 +34,22 @@ export const routes = (
 )
 ```
 
+Run these commands once with new output paths. For the last five commands only `shop.json` and DepFox are needed.
+
 ```sh
-npx depfox build --root . --out shop.json
-npx depfox impact --snapshot shop.json --file shop.tsx --symbol discount
-npx depfox refs --snapshot shop.json --file shop.tsx --symbol discount
-npx depfox components --snapshot shop.json --page /cart
+npx depfox snapshot --root . -o shop.json
+npx depfox consume impact --snapshot shop.json --file shop.tsx --symbol discount
+npx depfox consume refs --snapshot shop.json --file shop.tsx --symbol discount
+npx depfox consume components --snapshot shop.json --page /cart
+npx depfox consume graph --snapshot shop.json --file shop.tsx --symbol discount --depth 2 --format html -o explore.html
+npx depfox consume impact --snapshot shop.json --file shop.tsx --symbol discount --format html -o impact.html --graph-out graph.html --json-out result.json --text-out result.txt
 ```
 
-The change reaches `/cart` through `Total` and `Cart`. The audit page in the same file is excluded. The direct caller of `discount` is `Total`. Each command prints JSON. Use a fresh output path for each build.
+`Total` calls `discount` and `Cart` renders `Total`. The only affected feature is `cart.discount` and the only affected page is `/cart`. The adjacent `/audit` page has no dependency on the calculation. Open `impact.html` for the explanation, `graph.html` for the same query in the full graph, or `explore.html` to start with the discount symbol.
 
-## Query from Node.js
+## Node.js
+
+Run this ESM example in the same directory. The read-only SDK works without the original application or Git.
 
 ```js
 import { readFileSync } from 'node:fs'
@@ -43,27 +57,15 @@ import { parse } from '@nightyang/depfox'
 import { impact } from '@nightyang/depfox/consumers/impact'
 
 const graph = parse(readFileSync('shop.json', 'utf8'))
-const result = impact(graph, [{ file: 'shop.tsx', name: 'discount' }])
-console.log(result.pages, result.status, result.diagnostics)
+const hit = impact(graph, [{ file: 'shop.tsx', name: 'discount' }])
+console.log(hit.features, hit.pages)
 ```
 
-## Review a Git branch
+## Working in a repository
 
-Use a clean checkout at `../app` and write the artifacts outside that checkout. Choose a baseline available in its Git history.
+Use `npx depfox consume impact --base main` for committed changes or `npx depfox consume impact --worktree` for local changes since HEAD. Use `npx depfox doctor` to inspect analysis scope and diagnostics. Interactive output defaults to text, piped output to JSON. Only load trusted custom consumers, as selecting one runs its module.
 
-```sh
-npx depfox build --root ../app --out graph.json
-npx depfox diff --root ../app --base main --snapshot graph.json --out changes.json
-npx depfox impact --snapshot graph.json --changes changes.json
-```
-
-Keep snapshots private when they describe private code. They include file paths, symbol names and dependency information.
-
-## Limits
-
-Impact is conservative at declaration level. A dynamic key can widen the candidate pages. Check `diagnostics` and each origin when the status is `incomplete`. An `out-of-scope` file was excluded from analysis. Dynamic routing, runtime data flow and exact field-level filtering are outside this preview.
-
-The alpha API and snapshot format can change. Rebuild earlier snapshots and change files for schema v4.
+Keep snapshots and reports private when they describe private code. They include file paths, symbol names and dependency information. Check `diagnostics` and individual `origins` when a result is `incomplete`. Dynamic routing, runtime data flow and exact field-level filtering are outside this preview. Alpha APIs and snapshot formats may change.
 
 [CLI and SDK guide](https://github.com/lullabyjune/depfox/blob/main/docs/usage.md) · [Examples](https://github.com/lullabyjune/depfox/tree/main/samples) · [Issues](https://github.com/lullabyjune/depfox/issues)
 

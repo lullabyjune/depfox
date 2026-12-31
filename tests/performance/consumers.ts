@@ -11,7 +11,7 @@ const tail = 128
 const at = { file: 'shared.tsx', line: 1, end: 1 }
 function fixture({ roots, mounts, unrelated }: Scenario) {
   const page = roots + tail
-  const files = [{ file: at.file, lines: 1, hash: 'sample' }]
+  const files = [{ file: at.file, lines: 1, packageRoot: null, hash: 'sample' }]
   const symbols = Array.from({ length: page + 2 }, (_, id) => ({
     ...at,
     id,
@@ -20,13 +20,16 @@ function fixture({ roots, mounts, unrelated }: Scenario) {
   }))
   for (let i = 0; i < unrelated; i++) {
     const file = 'unused/' + i + '.ts'
-    files.push({ file, lines: 1, hash: 'sample' })
+    files.push({ file, lines: 1, packageRoot: null, hash: 'sample' })
     symbols.push({ ...at, file, id: symbols.length, name: 'Unrelated', kind: 'variable' })
   }
   return open(
     finalize({
+      packages: [],
       meta: {
-        schemaVersion: 4,
+        schemaVersion: 5,
+        source: { kind: 'workspace', head: null, prefix: '.', contentId: 'fixture' },
+        analysis: { analyzer: 'fixture', language: 'test', plugins: [] },
         snapshotId: 'pending',
         revision: null,
         target: 'default',

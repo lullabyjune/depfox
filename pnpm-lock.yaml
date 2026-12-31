@@ -11,6 +11,9 @@ importers:
       '@depfox/consumer-components':
         specifier: workspace:*
         version: link:packages/consumers/components
+      '@depfox/consumer-graph':
+        specifier: workspace:*
+        version: link:packages/consumers/graph
       '@depfox/consumer-impact':
         specifier: workspace:*
         version: link:packages/consumers/impact
@@ -26,6 +29,9 @@ importers:
       '@depfox/language-javascript':
         specifier: workspace:*
         version: link:packages/language-javascript
+      '@depfox/plugin-feature':
+        specifier: workspace:*
+        version: link:packages/plugin-feature
       '@depfox/plugin-react-routes':
         specifier: workspace:*
         version: link:packages/plugin-react-routes
@@ -35,6 +41,12 @@ importers:
       '@depfox/query':
         specifier: workspace:*
         version: link:packages/query
+      '@depfox/renderers':
+        specifier: workspace:*
+        version: link:packages/renderers
+      '@depfox/runtime':
+        specifier: workspace:*
+        version: link:packages/runtime
       '@eslint/js':
         specifier: ^9.30.0
         version: 9.39.5
@@ -65,6 +77,9 @@ importers:
       '@depfox/consumer-components':
         specifier: workspace:*
         version: link:../consumers/components
+      '@depfox/consumer-graph':
+        specifier: workspace:*
+        version: link:../consumers/graph
       '@depfox/consumer-impact':
         specifier: workspace:*
         version: link:../consumers/impact
@@ -80,6 +95,9 @@ importers:
       '@depfox/language-javascript':
         specifier: workspace:*
         version: link:../language-javascript
+      '@depfox/plugin-feature':
+        specifier: workspace:*
+        version: link:../plugin-feature
       '@depfox/plugin-react-routes':
         specifier: workspace:*
         version: link:../plugin-react-routes
@@ -89,8 +107,23 @@ importers:
       '@depfox/query':
         specifier: workspace:*
         version: link:../query
+      '@depfox/renderers':
+        specifier: workspace:*
+        version: link:../renderers
+      '@depfox/runtime':
+        specifier: workspace:*
+        version: link:../runtime
 
   packages/consumers/components:
+    devDependencies:
+      '@depfox/core':
+        specifier: workspace:*
+        version: link:../../core
+      '@depfox/query':
+        specifier: workspace:*
+        version: link:../../query
+
+  packages/consumers/graph:
     devDependencies:
       '@depfox/core':
         specifier: workspace:*
@@ -162,6 +195,15 @@ importers:
         specifier: ^7.20.7
         version: 7.28.0
 
+  packages/plugin-feature:
+    devDependencies:
+      '@depfox/core':
+        specifier: workspace:*
+        version: link:../core
+      '@depfox/language-javascript':
+        specifier: workspace:*
+        version: link:../language-javascript
+
   packages/plugin-react-routes:
     devDependencies:
       '@depfox/core':
@@ -176,12 +218,39 @@ importers:
       '@depfox/core':
         specifier: workspace:*
         version: link:../core
+      diff:
+        specifier: 8.0.3
+        version: 8.0.3
 
   packages/query:
     devDependencies:
       '@depfox/core':
         specifier: workspace:*
         version: link:../core
+
+  packages/renderers:
+    devDependencies:
+      '@depfox/consumer-graph':
+        specifier: workspace:*
+        version: link:../consumers/graph
+      '@depfox/consumer-impact':
+        specifier: workspace:*
+        version: link:../consumers/impact
+      '@depfox/core':
+        specifier: workspace:*
+        version: link:../core
+      esbuild:
+        specifier: ^0.25.6
+        version: 0.25.12
+
+  packages/runtime:
+    devDependencies:
+      '@depfox/core':
+        specifier: workspace:*
+        version: link:../core
+      import-meta-resolve:
+        specifier: 4.2.0
+        version: 4.2.0
 
 packages:
 
@@ -757,6 +826,10 @@ packages:
   deep-is@0.1.4:
     resolution: {integrity: sha512-oIPzksmTg4/MriiaYGO+okXDT7ztn/w3Eptv/+gSIdMdKsJo0u4CfYNFJPy+4SKMuCqGw2wxnA+URMg3t8a/bQ==}
 
+  diff@8.0.3:
+    resolution: {integrity: sha512-qejHi7bcSD4hQAZE0tNAawRK1ZtafHDmMTMkrrIGgSLl7hTnQHmKCeB45xAcbfTqK2zowkM3j3bHt/4b/ARbYQ==}
+    engines: {node: '>=0.3.1'}
+
   esbuild@0.25.12:
     resolution: {integrity: sha512-bbPBYYrtZbkt6Os6FiTLCTFxvq4tt3JKall1vRwshA3fdVztsLAatFaZobhkBC8/BrPetoa0oksYoKXoG4ryJg==}
     engines: {node: '>=18'}
@@ -879,6 +952,9 @@ packages:
   import-fresh@3.3.1:
     resolution: {integrity: sha512-TR3KfrTZTYLPB6jUjfx6MF9WcWrHL9su5TObK4ZkYgBdWKPOFoSoQIdEuTuR82pmtxH2spWG9h6etwfr1pLBqQ==}
     engines: {node: '>=6'}
+
+  import-meta-resolve@4.2.0:
+    resolution: {integrity: sha512-Iqv2fzaTQN28s/FwZAoFq0ZSs/7hMAHJVX+w8PZl3cY19Pxk6jFFalxQoIfW2826i/fDLXv8IiEZRIT0lDuWcg==}
 
   imurmurhash@0.1.4:
     resolution: {integrity: sha512-JmXMZ6wuvDmLiHEml9ykzqO6lwFbof0GG4IkcGaENdCRDDmMVnny7s5HsIgHCbaq0w2MyPhDqkhTUgS2LU2PHA==}
@@ -1527,6 +1603,8 @@ snapshots:
 
   deep-is@0.1.4: {}
 
+  diff@8.0.3: {}
+
   esbuild@0.25.12:
     optionalDependencies:
       '@esbuild/aix-ppc64': 0.25.12
@@ -1700,6 +1778,8 @@ snapshots:
     dependencies:
       parent-module: 1.0.1
       resolve-from: 4.0.0
+
+  import-meta-resolve@4.2.0: {}
 
   imurmurhash@0.1.4: {}
 

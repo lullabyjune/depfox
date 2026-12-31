@@ -1,4 +1,5 @@
 import type { Locator, Range } from '@depfox/provider-git'
+import { featureChanges } from '@depfox/plugin-feature'
 import type { LanguageAdapter } from '@depfox/language-javascript'
 import type {
   CodeSymbol,
@@ -145,6 +146,10 @@ function matchOwners(
 export function history(language: LanguageAdapter): Locator {
   return {
     accepts: (file) => language.accepts(file),
+    metadata(graph, file, before, after) {
+      if (!graph.meta.plugins.includes('feature@1')) return
+      return featureChanges(file, before, after)
+    },
     previous(graph, changes, file, code, ranges) {
       const old = language.analyzeFile(file, code, () => {})
       if (old.failed) {

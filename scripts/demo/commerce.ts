@@ -32,6 +32,7 @@ function offline(cli: string, snapshot: string) {
         '--allow-fs-read=' + consumer,
         '--allow-fs-read=' + snapshot,
         cli,
+        'consume',
         command,
         '--snapshot',
         snapshot,
@@ -52,7 +53,7 @@ function offline(cli: string, snapshot: string) {
 
 export function analyzeCommerce(cli = resolve('packages/cli/dist/depfox.js')) {
   const snapshot = join(mkdtempSync(join(tmpdir(), 'depfox-commerce-')), 'graph.json')
-  execFileSync(process.execPath, [cli, 'build', '--root', root, '--out', snapshot])
+  execFileSync(process.execPath, [cli, 'snapshot', '--root', root, '-o', snapshot])
   const ask = offline(cli, snapshot)
   return {
     snapshot,

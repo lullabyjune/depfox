@@ -6,6 +6,7 @@ import {
   type Registration,
   type SnapshotDraft,
   type AnalyzeContext,
+  type DeclarationDoc,
   type Plugin,
   type Subscriptions,
   type AccessContext,
@@ -55,6 +56,7 @@ export class TaskPlugins<Event> {
     plan: [],
     access: [],
     analyze: [],
+    documentation: [],
     resolve: [],
     link: [],
     graphReady: [],
@@ -94,6 +96,7 @@ export class TaskPlugins<Event> {
           plan: on('plan'),
           access: on('access'),
           analyze: on('analyze'),
+          documentation: on('documentation'),
           resolve: on('resolve'),
           link: on('link'),
           graphReady: on('graphReady'),
@@ -130,30 +133,14 @@ export class TaskPlugins<Event> {
   }
 
   analyze(file: string, event: Event, graph: SnapshotDraft) {
-    for (const { id, handle } of this.hooks.analyze) {
-      scoped((check) => {
-        const api: AnalyzeContext = {
-          file,
-          request(specifier, line, end = line) {
-            check()
-            graph.requests.push({
-              file,
-              specifier,
-              line,
-              end,
-              kind: 'side-effect',
-              status: 'unresolved',
-              target: null,
-            })
-          },
-          report(issue) {
-            check()
-            graph.diagnostics.push({ ...issue, file })
-          },
-        }
-        // 各订阅者共享一次提取，各自收到独立数据，避免前一个插件影响后一个。
-        invoke(id, 'analyze ' + file, () => handle(structuredClone(event), Object.freeze(api)))
-      })
+    for (const entry of this.hooks.analyze) deliver(entry, file, event, graph)
+  }
+
+  // 文档与语言专属语法事件分开订阅。没有订阅者时适配器可完全略过文档处理。
+  documentation(file: string, graph: SnapshotDraft) {
+    if (!this.hooks.documentation.length) return
+    return (doc: DeclarationDoc) => {
+      for (const entry of this.hooks.documentation) deliver(entry, file, doc, graph)
     }
   }
 
@@ -195,4 +182,35 @@ export class TaskPlugins<Event> {
     )
     release([...callbacks, () => this.registry.dispose()], error)
   }
+}
+
+// 同一文件只解析一次，订阅者各自收到独立事件，回调外不再允许追加请求或诊断。
+function deliver<T>(
+  { id, handle }: Entry<(event: T, api: AnalyzeContext) => void>,
+  file: string,
+  event: T,
+  graph: SnapshotDraft,
+) {
+  scoped((check) => {
+    const api: AnalyzeContext = {
+      file,
+      request(specifier, line, end = line) {
+        check()
+        graph.requests.push({
+          file,
+          specifier,
+          line,
+          end,
+          kind: 'side-effect',
+          status: 'unresolved',
+          target: null,
+        })
+      },
+      report(issue) {
+        check()
+        graph.diagnostics.push({ ...issue, file })
+      },
+    }
+    invoke(id, 'analyze ' + file, () => handle(structuredClone(event), Object.freeze(api)))
+  })
 }

@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url'
 import type { GraphReader } from '@depfox/core'
 import type { Example } from '../../samples/esm-matrix/case.ts'
 import { packages, probes } from './frozen.ts'
+import { semantic } from '../contracts/replay.mjs'
 import { cli, temporary } from '../helpers.ts'
 
 // All runtime imports must come from the selected package, including when
@@ -72,8 +73,8 @@ function run(...args: string[]) {
   })
 }
 export function cliImpact(snapshot: string, file: string, name: string) {
-  return JSON.parse(
-    run('impact', '--snapshot', snapshot, '--file', file, '--export', name),
+  return semantic(
+    JSON.parse(run('consume', 'impact', '--snapshot', snapshot, '--file', file, '--export', name)),
   ) as ReturnType<typeof impact>
 }
 
@@ -86,7 +87,7 @@ export function build(cases: Example[]): Batch {
   for (const c of cases) writeFixture(root, c)
   const batch: Batch = { root, snapshot, native: new Map() }
   try {
-    run('build', '--root', root, '--out', snapshot)
+    run('snapshot', '--root', root, '-o', snapshot)
     batch.graph = parse(readFileSync(snapshot, 'utf8'))
     const allowed = new Set(cases.map((c) => c.id))
     for (const issue of batch.graph.diagnostics)

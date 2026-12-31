@@ -1,4 +1,5 @@
 import type { GraphReader } from './index.ts'
+import type { DeclarationDoc } from './language.ts'
 import type {
   Changes,
   Diagnostic,
@@ -35,6 +36,7 @@ export type Resolution = { rewrite: string } | { target: string } | { block: str
 /** 引用偏移量属于原始源码。声明和引用只读，新增记录的身份及来源由引擎填写。 */
 export interface LinkContext {
   reference(this: void, file: string, offset: number): ReadReference | undefined
+  declaration(this: void, file: string, local: number): ReadSymbol | undefined
   declarations(this: void, file: string): readonly ReadSymbol[]
   resolveExport(this: void, file: string, name: string): SymbolId | undefined
   createSymbol(this: void, symbol: Location & { name: string }): SymbolId
@@ -47,6 +49,7 @@ export interface Hooks<Event> {
   plan: (context: PlanContext) => void
   access: (context: AccessContext) => boolean | void
   analyze: (event: Event, context: AnalyzeContext) => void
+  documentation: (doc: DeclarationDoc, context: AnalyzeContext) => void
   resolve: (context: ResolveContext) => Resolution | void
   link: (context: LinkContext) => void
   graphReady: (graph: GraphReader) => void

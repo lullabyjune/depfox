@@ -11,9 +11,9 @@ permissions:
 
 jobs:
   acceptance:
-    name: M1 on ${{ matrix.os }}
+    name: M1.5 on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
@@ -43,6 +43,9 @@ jobs:
       - run: pnpm test:plan
       - run: pnpm check
       - run: pnpm realworld
+      - run: pnpm test:browser
       - name: Install and verify the npm archive offline
         shell: pwsh
         run: ./scripts/verify-alpha.ps1 -Destination .depfox/verified
+      - name: Compare workspace and installed observations
+        run: node scripts/verify-parity.mjs

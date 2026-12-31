@@ -14,8 +14,8 @@ export function directEvidence(g: GraphReader, roots: Set<State>) {
   return Array.from(ids, (id) => evidence(g, id))
 }
 export function context(g: GraphReader) {
-  const { snapshotId, roots, excluded, revision } = g.meta
-  return { snapshotId, revision, scope: { roots, excluded } }
+  const { snapshotId, roots, excluded, revision, source, analysis } = g.meta
+  return { snapshotId, revision, source, analysis, scope: { roots, excluded } }
 }
 export type Status = 'matched' | 'zero' | 'incomplete' | 'out-of-scope'
 export function status(diagnostics: readonly Diagnostic[], count: number): Status {

@@ -23,7 +23,7 @@ DepFox 是面向多语言扩展的源码依赖分析引擎，首版从 JS、TS �
 
 ## Quick Start
 
-当前版本为 **0.1.0-alpha.3**，需要 Node.js 22.14+。npm 预览包 `@nightyang/depfox` 使用 `alpha` 标签，CLI 命令为 `depfox`，详见[安装与最小示例](packages/cli/README.md)。升级后请[重新生成快照和变更文件](docs/32-m1-v4-acceptance.md#从旧版本升级)。
+这里介绍的是 **M1.5 本地候选 0.1.0-alpha.4**，需要 Node.js 22.14+。npm 已发布的 [0.1.0-alpha.3](https://www.npmjs.com/package/@nightyang/depfox/v/0.1.0-alpha.3) 对应 M1 和 v4 快照。使用新版命令前，请从源码构建或[安装候选归档](packages/cli/README.md)，按[迁移说明](docs/usage.md)重新生成 v5 快照及变更数据。
 
 在 DepFox 仓库根目录用 pnpm 11.25.0 运行完整演示。
 
@@ -40,6 +40,14 @@ pnpm demo
 ```
 
 这两条路径来自**不同的改动**。[第 2 行](samples/showcase/commerce/packages/pricing/rates.ts#L2)计算折后金额，[第 6 行](samples/showcase/commerce/packages/pricing/rates.ts#L6)计算运费。分析沿各自的使用关系传播，即使两个函数写在同一个文件里，也能分开查。
+
+也可以直接在仓库根目录查询这行折扣计算。用新文件名保存影响报告和可搜索的完整依赖图，打开任一 HTML 即可离线查看。
+
+```sh
+node packages/cli/dist/depfox.js consume impact --root samples/showcase/commerce --file samples/showcase/commerce/packages/pricing/rates.ts --line 2 --format html -o discount.html --graph-out dependencies.html
+```
+
+在业务仓库里，`npx depfox consume impact` 检查工作区相对 HEAD 的净变化，`npx depfox consume impact --base main` 检查分支已提交的变更。项目启用 `features` 后，用 `/** @feat order.submit 提交订单 */` 在声明上标记业务入口，就能同时追踪受影响的功能与页面。[查看配置和示例](docs/usage.md#用功能名描述业务入口)
 
 ## 一个按钮，三种问题
 
@@ -64,11 +72,12 @@ flowchart LR
     G --> I[变更影响]
     G --> R[直接引用]
     G --> C[页面组件]
+    G --> E[依赖图探索]
     G --> U[自定义查询]
 ```
 
 - **构图时**，CLI 自带分析依赖，无需在业务项目里安装依赖，也不执行业务代码。语言适配器处理语法与绑定，插件补充路由等业务事实。
-- **查询时**，只需要查询工具、快照和查询输入。要重放某次 Git 分支变更，再带上生成的 `changes.json`。查询端无需源码、Git 或构图插件。
+- **查询时**，可以直接分析项目，也可以用 `consume … --snapshot` 离线查询。SDK 的 `replay` 接收同次分析的快照和变更数据，重放时无需源码、Git 或构图插件。
 - **扩展时**，已有引用足够做组件使用统计，就直接写 [Consumer](samples/installed-sdk/query.mts)。需要新的业务关系时，再用[插件](samples/installed-sdk/evidence.mts)提供证据。
 
 ### 当前支持范围
@@ -76,16 +85,17 @@ flowchart LR
 | 范围 | 内部 alpha 已覆盖 | 当前边界 |
 | --- | --- | --- |
 | 源码与模块 | JS、TS、JSX、TSX，ESM 绑定、别名、多层转发、workspace 包根入口 | 复杂条件入口、子路径和动态加载仍有限制 |
-| 业务入口 | React 静态路由挂载，组件直接渲染与间接影响 | 动态路径可能无法确认。静态可达不代表运行时一定触发 |
-| 变更与查询 | 行号、符号、公共导出、Git 分支变更，CLI、Node API 与 TypeScript 声明 | 删除或改名缺少历史证据时会报告缺口。alpha 快照升级可能需要重建 |
+| 业务入口 | React 静态路由、声明级 `@feat` 功能、组件直接渲染与间接影响 | 动态路径可能无法确认。静态可达不代表运行时一定触发 |
+| 变更与查询 | 文件、行号、符号、公共导出、Git 提交与工作区，CLI、Node API 与 TypeScript 声明 | 删除或改名缺少历史证据时会报告缺口。alpha 快照升级可能需要重建 |
 
-[命令与返回状态](docs/usage.md) · [覆盖用例](docs/04-validation.md) · [安装与迁移](docs/32-m1-v4-acceptance.md)
+[命令与返回状态](docs/usage.md) · [覆盖用例](docs/04-validation.md) · [M1 发布记录](docs/32-m1-v4-acceptance.md)
 
 ## Roadmap
 
 | 里程碑 | 用户能解决的问题 | 状态 |
 | --- | --- | --- |
 | **M1 · 依赖快照与离线查询** | 从真实分支改动找到回归页面，核对直接引用，把同一份证据交给协作者 | alpha.3，[验收进度](docs/STATUS.md) |
+| **M1.5 · 从变更到功能影响** | 在子包直接比较分支，查看功能和页面、下钻真实证据，用同一套工具分析 DepFox 自身 | [方案](docs/33-m15-runtime.md) · [验收标准](docs/34-m15-validation.md) |
 | **M2 · 更多工程场景** | 追踪懒加载、嵌套路由和复杂包入口，结合旧快照分析删除与改名，让 Agent 按需展开结果 | 规划中，按试用反馈排序 |
 | **M3 · 更细的影响范围** | 修改金额字段时排除只读状态的页面，区分 Web 与 H5 对同一组件的不同实现 | 规划中，优先解决真实误报与漏报 |
 

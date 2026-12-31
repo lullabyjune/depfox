@@ -14,6 +14,14 @@ export {
   type LocalSummary,
   type LinkedModule,
 } from '@depfox/language-javascript'
-export { gitRevision, gitProvider, type GitInput, type Locator } from '@depfox/provider-git'
+export {
+  gitRevision,
+  gitProvider,
+  type GitInput,
+  type Locator,
+  type SourceOptions,
+  type SourcePlan,
+} from '@depfox/provider-git'
+export { features } from '@depfox/plugin-feature'
 export { history } from './history.ts'
-export { changesSince } from './producer.ts'
+export { changesSince, planSource, executeSource, discoverGitRoot } from './producer.ts'

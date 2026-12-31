@@ -1,6 +1,5 @@
-import { readdirSync, readFileSync, type Dirent } from 'node:fs'
-import { posix, join } from 'node:path'
-import type { AccessContext } from '@depfox/core'
+import { posix } from 'node:path'
+import type { AccessContext, SourceView, SourceEntry } from '@depfox/core'
 import type { Revision } from './project.ts'
 
 const omitted = ['.git', 'node_modules', 'dist', 'coverage', 'build', '.depfox', '.realworld']
@@ -9,7 +8,7 @@ export function contains(root: string, path: string) {
 }
 
 type Policy = {
-  root: string
+  view: SourceView
   roots: string[]
   denied: Set<string>
   access: (input: AccessContext) => boolean
@@ -32,7 +31,8 @@ export class Discovery {
   readonly excluded = new Set(omitted)
   incompleteWorkspace = false
   private readonly policy: Policy
-  private readonly rootEntries: Dirent[]
+  private readonly rootEntries: readonly SourceEntry[]
+  private readonly members: string[] = []
 
   constructor(policy: Policy) {
     this.policy = policy
@@ -46,13 +46,13 @@ export class Discovery {
   }
 
   read = (file: string) => {
-    const code = readFileSync(join(this.policy.root, file), 'utf8')
+    const code = this.policy.view.read(file)
     this.policy.revision?.observe(file, code)
     return code
   }
 
   private entries(dir: string) {
-    return readdirSync(join(this.policy.root, dir), { withFileTypes: true })
+    return this.policy.view.entries(dir)
   }
 
   private allow(file: string, kind: AccessContext['kind']) {
@@ -61,14 +61,22 @@ export class Discovery {
     return false
   }
 
-  private collectManifest(dir: string, item: Dirent, member: boolean) {
+  private collectManifest(dir: string, item: SourceEntry, member: boolean) {
     const file = posix.join(dir, item.name)
-    if (!item.isFile() || !this.allow(file, 'manifest')) {
+    if (item.kind !== 'file' || !this.allow(file, 'manifest')) {
       // 被拒绝的成员可能与可见成员重名，此时不能据可见集合推断唯一入口。
       if (member) this.incompleteWorkspace = true
       return
     }
-    this.manifests.set(file, this.read(file))
+    if (dir === '.') this.manifests.set(file, this.read(file))
+    if (dir !== '.') this.members.push(file)
+  }
+
+  /** 仅向视图交付实际允许读取的清单与源码，避免按树预读未授权的 blob。 */
+  prepare() {
+    this.policy.view.prefetch?.(this.members)
+    for (const file of this.members) this.manifests.set(file, this.read(file))
+    this.policy.view.prefetch?.([...this.files])
   }
 
   private selected(path: string) {
@@ -88,13 +96,16 @@ export class Discovery {
     const items = dir === '.' ? this.rootEntries : this.entries(dir)
     for (const item of items) {
       const file = posix.join(dir, item.name)
-      if (omitted.includes(item.name)) {
+      if (
+        omitted.includes(item.name) ||
+        (item.name === 'worktrees' && posix.basename(dir) === '.claude')
+      ) {
         // 过滤规则按目录名匹配，解析时却按仓库相对路径判断范围。
         // 记录实际剪枝点，才能把 app/dist/widget 与真正丢失的依赖区分开。
         this.excluded.add(file)
         continue
       }
-      if (item.isDirectory()) {
+      if (item.kind === 'directory') {
         const scoped = this.selected(file) || this.policy.roots.some((root) => contains(file, root))
         const needed = members.matches(file) || members.below(file)
         if (this.policy.denied.has(file)) {
@@ -104,12 +115,18 @@ export class Discovery {
         if (scoped || needed) this.scan(members, file, scoped)
         continue
       }
+      if (item.kind !== 'file') {
+        this.excluded.add(file)
+        if (inScope && !this.policy.denied.has(file))
+          throw new Error('Unsupported ' + item.kind + ' in source view: ' + file)
+        continue
+      }
       if (item.name === 'package.json') {
         const member = members.matches(dir)
         if (dir !== '.' && (inScope || member)) this.collectManifest(dir, item, member)
         continue
       }
-      if (inScope && item.isFile() && file !== 'pnpm-workspace.yaml') this.collectSource(file)
+      if (inScope && file !== 'pnpm-workspace.yaml') this.collectSource(file)
     }
   }
 }

@@ -1,3 +1,5 @@
+import { isolatedReplay, semantic } from '../contracts/replay.mjs'
+import { writeFileSync } from 'node:fs'
 import { check, compare, finish } from './checks.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync, cpSync, mkdtempSync, mkdirSync } from 'node:fs'
@@ -12,16 +14,13 @@ mkdirSync(scratch)
 const cli = join(dist, 'depfox.js')
 // Offline replay grants read access only to the query distribution and the two artifacts.
 function run(cwd, args) {
-  const allow =
-    args[0] === 'impact'
-      ? [
-          '--permission',
-          '--allow-fs-read=' + dist,
-          ...args
-            .filter((_, i) => ['--snapshot', '--changes'].includes(args[i - 1]))
-            .map((f) => '--allow-fs-read=' + f),
-        ]
-      : []
+  const allow = args.includes('--snapshot')
+    ? [
+        '--permission',
+        '--allow-fs-read=' + dist,
+        ...args.filter((_, i) => args[i - 1] === '--snapshot').map((f) => '--allow-fs-read=' + f),
+      ]
+    : []
   return JSON.parse(
     execFileSync(process.execPath, [...allow, cli, ...args], {
       cwd,
@@ -55,11 +54,11 @@ const commit = (root) => {
 }
 const build = (root, id) => {
   const out = join(scratch, id + '.graph.json')
-  run(scratch, ['build', '--root', root, '--out', out])
+  run(scratch, ['snapshot', '--ref', 'HEAD', '--root', root, '-o', out])
   return out
 }
 const select = (graph, file, name) =>
-  run(scratch, ['impact', '--snapshot', graph, '--file', file, '--declaration', name])
+  run(scratch, ['consume', 'impact', '--snapshot', graph, '--file', file, '--declaration', name])
 const cases = JSON.parse(readFileSync(join(local, 'git-fixtures/model.json'), 'utf8'))
 for (const c of cases) {
   check('git ' + c.id, () => {
@@ -72,17 +71,8 @@ for (const c of cases) {
     const head = commit(root)
     const graph = build(root, c.id + '-head'),
       changes = join(scratch, c.id + '.changes.json')
-    const result = run(scratch, [
-      'diff',
-      '--snapshot',
-      graph,
-      '--root',
-      root,
-      '--base',
-      base,
-      '--out',
-      changes,
-    ])
+    const result = semantic(run(scratch, ['consume', 'impact', '--root', root, '--base', base]))
+    writeFileSync(changes, JSON.stringify(result.changes))
     compare(
       'git.revisions',
       [result.changes.base, result.changes.mergeBase, result.changes.head],
@@ -93,17 +83,10 @@ for (const c of cases) {
     if (c.history) assert(result.changes.history.some((h) => h.reason === c.history))
     // The query process cannot read the checkout or start Git.
 
-    compare(
-      'replay.answers',
-      run(scratch, ['impact', '--snapshot', graph, '--changes', changes]),
-      result,
-    )
+    compare('replay.answers', isolatedReplay(cli, graph, changes), result)
     assert.deepEqual(select(old, 'src/ui.tsx', 'Button').pages, ['/cart', '/home'])
     assert.deepEqual(select(graph, 'src/ui.tsx', 'Button').pages, c.buttonPages)
-    assert.throws(
-      () => run(scratch, ['impact', '--snapshot', old, '--changes', changes]),
-      /Snapshot or revision mismatch/,
-    )
+    assert.throws(() => isolatedReplay(cli, old, changes), /Snapshot or revision mismatch/)
   })
 }
 const meshModel = JSON.parse(readFileSync(join(local, 'mesh/model.json'), 'utf8'))
@@ -132,17 +115,8 @@ for (const c of JSON.parse(readFileSync(join(local, 'mesh-patches/model.json'), 
     const head = commit(root)
     const graph = build(root, c.id),
       changes = join(scratch, c.id + '.changes.json')
-    const result = run(scratch, [
-      'diff',
-      '--snapshot',
-      graph,
-      '--root',
-      root,
-      '--base',
-      base,
-      '--out',
-      changes,
-    ])
+    const result = semantic(run(scratch, ['consume', 'impact', '--root', root, '--base', base]))
+    writeFileSync(changes, JSON.stringify(result.changes))
     const expected = [...new Set(c.origins.flatMap((i) => reach[i]))].sort()
     compare(
       'git.revisions',
@@ -156,11 +130,7 @@ for (const c of JSON.parse(readFileSync(join(local, 'mesh-patches/model.json'), 
       [...c.origins].sort((a, b) => a - b).map((i) => reach[i]),
     )
 
-    compare(
-      'replay.answers',
-      run(scratch, ['impact', '--snapshot', graph, '--changes', changes]),
-      result,
-    )
+    compare('replay.answers', isolatedReplay(cli, graph, changes), result)
     for (const i of c.origins)
       assert.deepEqual(
         select(graph, meshModel.nodes[i].file, meshModel.nodes[i].name).pages,

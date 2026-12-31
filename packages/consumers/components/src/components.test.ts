@@ -42,7 +42,7 @@ await test('Components distinguishes missing declarations in broken files from e
   const graph = open(
     finalize({
       ...snapshot,
-      files: [...snapshot.files, { file, lines: 2, hash: 'broken' }],
+      files: [...snapshot.files, { file, lines: 2, hash: 'broken', packageRoot: null }],
       diagnostics: [gap],
     }),
   )

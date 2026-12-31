@@ -78,7 +78,8 @@ test('B01 · partial convergence, duplicate and unknown inputs retain independen
         [origin.status, origin.pages, origin.diagnostics.map((d) => d.code)],
         expected[origin.input.name],
       )
-      assert.deepEqual(origin, impact(g, [origin.input]).origins[0])
+      const single = impact(g, [origin.input])
+      assert.deepEqual(paths(hit, origin), paths(single, single.origins[0]))
     }
     const explanations = hit.paths.map(({ mount, path }) => [
       mount.data.path,
@@ -91,4 +92,10 @@ test('B01 · partial convergence, duplicate and unknown inputs retain independen
       ['/cart', ['B', 'Shared', 'Cart'], [4, 6]],
     ])
   }
+})
+// IDs address the enclosing result. Resolve both sides before comparing their evidence.
+const paths = (result, { pathIds, featurePathIds, ...item }) => ({
+  ...item,
+  paths: pathIds.map((i) => result.paths[i]),
+  featuresEvidence: featurePathIds.map((i) => result.featurePaths[i]),
 })

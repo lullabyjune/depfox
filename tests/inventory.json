@@ -93,7 +93,7 @@
     "IT35": "R03 · missing entry retains request and location, never guesses an origin",
     "IT36": "R10 · zero-length new range maps through old function, complete deletion needs history",
     "IT37": "A6 · old declaration and unrelated replacement in one hunk retain separate evidence",
-    "IT38": "A6 · ignored files and ignored manifests must not attest to a clean HEAD",
+    "IT38": "A6 · ignored files and manifests cannot contaminate a Git tree",
     "IT39": "A6 · file rename and broken old source leave historical diagnostics",
     "IT40": "A7 · resolve only proven workspace roots and retain entry evidence",
     "IT41": "A7 · unrelated manifests, ambiguous names and denied root exports stay unlinked",

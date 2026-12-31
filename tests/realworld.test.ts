@@ -5,7 +5,7 @@ import { cpus } from 'node:os'
 import { spawnSync } from 'node:child_process'
 import { readFileSync, cpSync, copyFileSync } from 'node:fs'
 import { parse } from '@depfox/core'
-import { build, diff, impact, isolated, refs, temporary, cli, replace } from './helpers.ts'
+import { build, diff, impact, replayFrom, refs, temporary, cli, replace } from './helpers.ts'
 import expected from '../samples/real-world/expected.json' with { type: 'json' }
 
 function checkSharedPreview(s: string) {
@@ -23,7 +23,7 @@ await test('RealWorld · registration label vs other mounts, shared preview, att
   const out = join(temporary(), 'changes.json')
   const { base, head, file, line, symbol } = expected
   assert.equal(summary.meta.revision, head)
-  const branch = diff(root, s, '--base', base, '--out', out)
+  const branch = diff(root, s, base, out)
   assert.equal(branch.changes.mergeBase, base)
   assert.deepEqual(branch.changes.selectors, [{ file, line, end: line }])
   expectValue('holdout.pages', branch.pages, expected.pages)
@@ -46,7 +46,7 @@ await test('RealWorld · registration label vs other mounts, shared preview, att
   )
   const g = parse(readFileSync(s, 'utf8'))
   checkMounts(g)
-  assert.deepEqual(isolated(s, out)('impact', '--changes', 'changes.json'), branch)
+  assert.deepEqual(replayFrom(s, out), branch)
   expectValue(
     'holdout.gaps',
     summary.diagnostics.map((d) => [d.code, d.file, d.line]),
@@ -60,7 +60,7 @@ await test('RealWorld · registration label vs other mounts, shared preview, att
   checkSharedPreview(s)
   const measured = spawnSync(
     process.execPath,
-    [cli, 'impact', '--snapshot', s, '--file', file, '--symbol', symbol, '--metrics'],
+    [cli, 'consume', 'impact', '--snapshot', s, '--file', file, '--symbol', symbol, '--metrics'],
     { encoding: 'utf8' },
   )
   assert.equal(measured.status, 0, measured.stderr)

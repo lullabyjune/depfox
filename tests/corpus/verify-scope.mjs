@@ -22,7 +22,17 @@ const run = (args) =>
       maxBuffer: 10 * 1024 * 1024,
     }),
   )
-run(['build', '--root', root, '--scope', 'apps/app5', '--scope', 'packages/p5', '--out', file])
+run([
+  'snapshot',
+  '--root',
+  root,
+  '--scope',
+  join(root, 'apps/app5'),
+  '--scope',
+  join(root, 'packages/p5'),
+  '-o',
+  file,
+])
 const graph = parse(readFileSync(file, 'utf8'))
 const adj = model.nodes.map(() => [])
 for (const [i, j] of model.edges) adj[i].push(j)

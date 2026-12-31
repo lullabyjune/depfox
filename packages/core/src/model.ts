@@ -1,5 +1,5 @@
-/** 图和变更文件必须使用同一代证据。旧图的调用记录无法区分「无动态读」与「未提取」。 */
-export const SCHEMA_VERSION = 4
+/** v5 的来源与分析身份是验证工作区重放的依据。旧图没有这些证据。 */
+export const SCHEMA_VERSION = 5
 
 // 数字 ID 仅是当前快照中某张表的偏移。跨快照传递声明时还要核对 snapshotId。
 declare const table: unique symbol
@@ -15,7 +15,22 @@ export type SymbolHandle = Readonly<{ snapshotId: string; symbolId: SymbolId }>
 export type Location = { file: string; line: number; end: number }
 export type Diagnostic = Location & { code: string; message: string }
 export type Selector =
-  Location | { file: string; name: string; mode?: 'export' | 'declaration' | undefined }
+  | Location
+  | { file: string; mode: 'file' }
+  | { file: string; name: string; mode?: 'export' | 'declaration' | undefined }
+export type FeatureLabel = {
+  key: string
+  name: string
+  line: number
+  end: number
+  declaration: string
+}
+export type MetadataChange = {
+  file: string
+  before: FeatureLabel[]
+  after: FeatureLabel[]
+  only: boolean
+}
 /** 一次 Git 差异定位的结果。重放需同时匹配 HEAD 和构图产物。 */
 export type Changes = {
   schemaVersion: typeof SCHEMA_VERSION
@@ -23,7 +38,9 @@ export type Changes = {
   base: string
   mergeBase: string
   head: string
-  worktree: false
+  worktree: boolean
+  sourceId?: string | undefined
+  metadata?: MetadataChange[] | undefined
   selectors: Selector[]
   diagnostics: Diagnostic[]
   history?: HistoryEntry[] | undefined
@@ -39,16 +56,34 @@ export type HistoryEntry = Location & {
         reason: 'missing-declaration' | 'ambiguous-declaration' | 'removed-declaration'
       }
   )
+/** 工作区的 head 只表明比较锚点。即使文件都没改，也以实际读取内容为准。 */
+export type SourceIdentity = {
+  kind: 'workspace' | 'commit'
+  head: string | null
+  prefix: string
+  contentId: string
+}
+/** 仅提供相对路径下的条目和源码。预取批次必须经过 Engine 的访问策略。 */
+export type SourceEntry = { name: string; kind: 'file' | 'directory' | 'symlink' | 'submodule' }
+export interface SourceView {
+  readonly identity: Readonly<Omit<SourceIdentity, 'contentId'>>
+  entries(dir: string): readonly SourceEntry[]
+  read(path: string): string
+  prefetch?(paths: readonly string[]): void
+  verify?(): void
+}
 export type SnapshotMeta = {
   schemaVersion: typeof SCHEMA_VERSION
   snapshotId: string
   revision: string | null
+  source: SourceIdentity
+  analysis: { analyzer: string; language: string; plugins: string[] }
   roots: string[]
   excluded: string[]
   plugins: string[]
   target: 'default'
 }
-export type SourceFile = { file: string; hash: string; lines: number }
+export type SourceFile = { file: string; hash: string; lines: number; packageRoot: string | null }
 type Space = 'type' | 'value'
 export type CodeSymbol = Location & {
   id: SymbolId
@@ -141,6 +176,7 @@ export type Fact = Location & {
 /** 完成链接的离线数据。外部输入先经 open 或 parse 校验，再通过 GraphReader 查询。 */
 export type Snapshot = {
   meta: SnapshotMeta
+  packages: { root: string; name: string | null }[]
   files: SourceFile[]
   symbols: CodeSymbol[]
   anchors: Anchor[]

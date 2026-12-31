@@ -1,0 +1,14 @@
+{
+  "name": "@depfox/renderers",
+  "version": "0.1.0-alpha.1",
+  "private": true,
+  "type": "module",
+  "source": "./src/index.ts",
+  "exports": "./src/index.ts",
+  "devDependencies": {
+    "@depfox/core": "workspace:*",
+    "@depfox/consumer-graph": "workspace:*",
+    "@depfox/consumer-impact": "workspace:*",
+    "esbuild": "^0.25.6"
+  }
+}

@@ -118,13 +118,13 @@ await test('K04 · a mount cannot claim a separate prop read of the same compone
 await test('K05 · old snapshots and old change files give migration guidance', () => {
   const graph = parse(json)
   const stale = copy()
-  for (const schemaVersion of [2, 3]) {
+  for (const schemaVersion of [2, 3, 4]) {
     Object.assign(stale.meta, { schemaVersion })
-    rejectsBoth(stale, /Rebuild.*v4/)
+    rejectsBoth(stale, /Rebuild.*v5/)
   }
-  for (const version of [{}, { schemaVersion: 2 }, { schemaVersion: 3 }])
+  for (const version of [{}, { schemaVersion: 2 }, { schemaVersion: 3 }, { schemaVersion: 4 }])
     assert.throws(
       () => replay(graph, { ...version, snapshotId: graph.meta.snapshotId }),
-      /regenerate changes.*v4/,
+      /regenerate changes.*v5/,
     )
 })

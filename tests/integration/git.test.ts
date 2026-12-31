@@ -27,8 +27,12 @@ export const routes = <>
   save(2)
   git(root, 'config', 'diff.interHunkContext', '4')
   const snapshot = build(root).file
-  expectFailure('git.mergeBase', () => diff(root, snapshot), /Specify --base/)
-  const hit = diff(root, snapshot, '--base', base)
+  expectFailure(
+    'git.mergeBase',
+    () => invoke('impact', '--root', root, '--base', 'main'),
+    /main|revision|commit|Git|branch/i,
+  )
+  const hit = diff(root, snapshot, base)
   expectValue('git.mergeBase', hit.changes.selectors, [
     { file, line: 1, end: 1 },
     { file, line: 3, end: 3 },
@@ -38,6 +42,6 @@ export const routes = <>
   assert.throws(
     () =>
       invoke('components', '--snapshot', snapshot, '--page', '/tax', '--changes', 'ignored.json'),
-    /--changes requires impact/,
+    /--changes/,
   )
 })

@@ -21,6 +21,8 @@ node scripts/verify-package.mjs $install
 $previous = $env:DEPFOX_CLI
 try {
     $env:DEPFOX_CLI = Join-Path $install 'node_modules' $manifest.name $manifest.bin.depfox
+    pnpm test:m15
+    pnpm test:browser
     pnpm test:integration
     pnpm test:coverage
     pnpm test:corpus

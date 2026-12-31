@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { posix } from 'node:path'
 import { snapshotSchema } from './schema.ts'
 import {
   SCHEMA_VERSION,
@@ -141,7 +142,22 @@ function checkFacts(s: ReadSnapshot) {
   }
 }
 
+// 文件归属影响离线按包聚合，不能允许篡改为另一个存在但更远的祖先包。
+function checkSource(s: ReadSnapshot) {
+  const { source, revision } = s.meta
+  if (source.kind === 'commit') check(revision && revision === source.head, 'commit identity')
+  if (source.kind === 'workspace') check(revision === null, 'workspace identity')
+  const packages = new Set(s.packages.map((p) => p.root))
+  check(packages.size === s.packages.length, 'duplicate package')
+  for (const { file, packageRoot } of s.files) {
+    let dir = posix.dirname(file)
+    while (!packages.has(dir) && dir !== '.') dir = posix.dirname(dir)
+    check(packageRoot === (packages.has(dir) ? dir : null), 'file package owner')
+  }
+}
+
 function checkLocations(s: ReadSnapshot) {
+  checkSource(s)
   const files = new Map(s.files.map((f) => [f.file, f.lines]))
   check(files.size === s.files.length, 'duplicate file')
   for (const file of files.keys()) {

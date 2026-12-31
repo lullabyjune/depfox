@@ -5,17 +5,7 @@ import assert from 'node:assert/strict'
 import { git, commit, branch } from './workspace-fixture.ts'
 import { join } from 'node:path'
 import { writeFileSync, readFileSync, cpSync } from 'node:fs'
-import {
-  build,
-  diff,
-  impact,
-  refs,
-  isolated,
-  temporary,
-  sample,
-  replace,
-  invoke,
-} from '../helpers.ts'
+import { build, diff, impact, refs, replayFrom, temporary, sample, replace } from '../helpers.ts'
 import expected from '../../samples/workspace-ui/expected.json' with { type: 'json' }
 
 const { file, symbol, line, pages } = expected
@@ -25,11 +15,11 @@ await test('R03 · a package-only commit reaches exactly two apps, with offline 
   const head = commit(root)
   const s = build(root).file
   const out = join(temporary(), 'changes.json')
-  const hit = diff(root, s, '--out', out)
+  const hit = diff(root, s, base, out)
   assert.deepEqual(hit.pages, pages)
   assert.deepEqual(hit.diagnostics, [])
   expectValue('git.mergeBase', hit.changes, {
-    schemaVersion: 4,
+    schemaVersion: 5,
     base,
     mergeBase: base,
     head,
@@ -50,16 +40,15 @@ await test('R03 · a package-only commit reaches exactly two apps, with offline 
     hit.paths.map((p) => p.path[1]?.via?.line),
     [2, 2],
   )
-  assert.deepEqual(isolated(s, out)('impact', '--changes', 'changes.json'), hit)
-  assert.throws(() => diff(root, s, '--head', base), /revision mismatch/)
+  assert.deepEqual(replayFrom(s, out), hit)
+  assert.throws(
+    () => replay(parse(readFileSync(s, 'utf8')), { ...hit.changes, head: base }),
+    /revision mismatch/,
+  )
   const limited = build(root, '--scope', 'apps/admin', '--scope', 'packages/ui').file
   assert.deepEqual(impact(limited, file, symbol).pages, ['/orders'])
   assert.equal(refs(limited, 'apps/shop/app.tsx', 'Catalog').status, 'out-of-scope')
-  expectFailure(
-    'replay.mismatch',
-    () => invoke('impact', '--snapshot', limited, '--changes', out),
-    /mismatch/,
-  )
+  expectFailure('replay.mismatch', () => replayFrom(limited, out), /mismatch/)
 })
 
 await test('DepFox resolves its own workspace package entry and reports dynamic imports', () => {
@@ -67,14 +56,14 @@ await test('DepFox resolves its own workspace package entry and reports dynamic 
   const uses = refs(s, 'packages/core/src/index.ts', 'parse')
   expectValue(
     'resolve.package',
-    uses.direct.some((r) => r.file === 'packages/cli/src/depfox.ts' && r.ownerName === 'main'),
+    uses.direct.some((r) => r.file === 'packages/cli/src/runtime.ts' && r.ownerName === 'runQuery'),
     true,
   )
   expectValue(
     'unknown.locations',
     uses.diagnostics.some(
       (d) =>
-        d.file === 'packages/cli/src/depfox.ts' &&
+        d.file === 'packages/cli/src/runtime.ts' &&
         d.code === 'unsupported' &&
         d.message === 'Dynamic import',
     ),
@@ -82,7 +71,7 @@ await test('DepFox resolves its own workspace package entry and reports dynamic 
   )
   assert(
     uses.diagnostics.some(
-      (d) => d.file === 'packages/cli/src/depfox.ts' && d.code === 'unsupported',
+      (d) => d.file === 'packages/cli/src/runtime.ts' && d.code === 'unsupported',
     ),
   )
   assert(!uses.diagnostics.some((d) => d.code === 'unresolved-request'))
@@ -105,7 +94,7 @@ await test('R10 · zero-length new range maps through old function, complete del
   const { root, base } = branch()
   replace(root, file, "  const description = 'order'\n", '')
   commit(root)
-  const hit = diff(root, build(root).file, '--base', base)
+  const hit = diff(root, build(root).file, base)
   assert.deepEqual(hit.pages, pages)
   expectValue('git.deletion', hit.changes.selectors, [{ file, name: symbol, mode: 'declaration' }])
   const prior = hit.changes.history![0]!
@@ -116,7 +105,7 @@ await test('R10 · zero-length new range maps through old function, complete del
   assert(prior.declaration.line < prior.line && prior.declaration.end > prior.end)
   replace(root, file, 'export function Badge() { return <span /> }\n', '')
   commit(root)
-  const missing = diff(root, build(root).file, '--base', 'HEAD~1')
+  const missing = diff(root, build(root).file, 'HEAD~1')
   assert.deepEqual(missing.pages, [])
   assert.deepEqual(missing.origins, [])
   assert(
@@ -134,7 +123,7 @@ await test('A6 · old declaration and unrelated replacement in one hunk retain s
   commit(root)
   const { file: s } = build(root)
   const out = join(temporary(), 'inputs.json')
-  const hit = diff(root, s, '--base', base, '--out', out)
+  const hit = diff(root, s, base, out)
   assert.deepEqual(hit.changes.selectors, [{ file: module, line: 1, end: 1 }])
   const prior = hit.changes.history![0]!
   assert.equal(prior.name, 'Old')
@@ -142,26 +131,27 @@ await test('A6 · old declaration and unrelated replacement in one hunk retain s
   assert.deepEqual(prior.declaration, { line: 1, end: 1 })
   assert(hit.diagnostics.some((d) => d.code === 'missing-history' && d.message.includes('Old')))
   assert.equal(hit.status, 'incomplete')
-  assert.deepEqual(isolated(s, out)('impact', '--changes', 'changes.json'), hit)
+  assert.deepEqual(replayFrom(s, out), hit)
 })
 
-await test('A6 · ignored files and ignored manifests must not attest to a clean HEAD', () => {
+await test('A6 · ignored files and manifests cannot contaminate a Git tree', () => {
   const { root } = branch()
   writeFileSync(join(root, '.gitignore'), 'apps/shop/Generated.tsx\napps/shop/package.json\n')
   const revision = commit(root)
   expectValue('git.revision', build(root).summary.meta.revision, revision)
   writeFileSync(join(root, 'apps/shop/package.json'), '{"name":"new-app"}')
-  expectValue('git.revision', build(root).summary.meta.revision, null)
+  expectValue('git.revision', build(root).summary.meta.revision, revision)
   const ignored = branch().root
   writeFileSync(join(ignored, '.gitignore'), 'apps/shop/Generated.tsx\n')
-  commit(ignored)
+  const clean = commit(ignored)
   writeFileSync(
     join(ignored, 'apps/shop/Generated.tsx'),
     "import {Button} from '@example/ui'\nexport const Late=()=> <Button/>",
   )
   const graph = build(ignored)
-  expectValue('git.revision', graph.summary.meta.revision, null)
-  assert.throws(() => diff(ignored, graph.file), /Snapshot revision mismatch/)
+  expectValue('git.revision', graph.summary.meta.revision, clean)
+  assert(!parse(readFileSync(graph.file, 'utf8')).hasFile('apps/shop/Generated.tsx'))
+  assert.deepEqual(diff(ignored, graph.file, clean).changes.selectors, [])
 })
 
 await test('A6 · file rename and broken old source leave historical diagnostics', () => {
@@ -172,7 +162,7 @@ await test('A6 · file rename and broken old source leave historical diagnostics
   git(root, 'mv', 'apps/shop/app.tsx', 'apps/shop/renamed.tsx')
   writeFileSync(join(root, damaged), 'export const okay=1\n')
   commit(root)
-  const hit = diff(root, build(root).file, '--base', base)
+  const hit = diff(root, build(root).file, base)
   expectValue(
     'git.rename',
     hit.diagnostics
@@ -238,7 +228,7 @@ await test('B6 · a memory provider and a Git diff enter the same impact consume
   const head = commit(root)
   const snapshot = build(root).file
   const graph = parse(readFileSync(snapshot, 'utf8'))
-  const gitInput = diff(root, snapshot)
+  const gitInput = diff(root, snapshot, base)
   const log: string[] = []
   const skip = {
     id: 'unused',
@@ -257,7 +247,7 @@ await test('B6 · a memory provider and a Git diff enter the same impact consume
         create: () => ({
           provide() {
             return {
-              schemaVersion: 4 as const,
+              schemaVersion: 5 as const,
               snapshotId: graph.meta.snapshotId,
               base,
               mergeBase: base,

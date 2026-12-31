@@ -61,7 +61,7 @@ function audit() {
 }
 function build() {
   for (const name of [...sources, 'overlap']) {
-    const stats = JSON.parse(run([cli, 'build', '--root', path(name), '--out', graph(name)]))
+    const stats = JSON.parse(run([cli, 'snapshot', '--root', path(name), '-o', graph(name)]))
     log.audit[name] = {
       ...log.audit[name],
       files: stats.files,

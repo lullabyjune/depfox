@@ -32,6 +32,7 @@ const requestId = index.transform((n) => n as RequestId)
 const exportId = index.transform((n) => n as ExportId)
 const diagnostic = z.strictObject({ ...location, code: name, message: name })
 const selector = z.union([
+  z.strictObject({ file, mode: z.literal('file') }),
   z.strictObject({ file, name, mode: z.enum(['export', 'declaration']).optional() }),
   z.strictObject({ file, name: z.literal(''), mode: z.literal('export') }),
   z.strictObject(location).refine((x) => x.line <= x.end),
@@ -62,17 +63,31 @@ const history = z
 // 这里校验单条记录的形状、正整数行号与闭区间。依赖另一张表的约束交给 validate。
 // 对外只声明解码结果，避免 SDK 使用者需要安装校验库及其类型声明。
 type Decoder<T> = { parse(input: unknown): T }
-export const changeSchema: Decoder<Changes> = z.strictObject({
-  schemaVersion: z.literal(SCHEMA_VERSION),
-  snapshotId: name,
-  base: name,
-  mergeBase: name,
-  head: name,
-  worktree: z.literal(false),
-  selectors: z.array(selector),
-  diagnostics: z.array(diagnostic.refine((d) => d.line <= d.end)),
-  history: z.array(history).optional(),
-})
+const labels = z.array(
+  z
+    .strictObject({ key: name, name, line, end: line, declaration: name })
+    .refine((x) => x.line <= x.end),
+)
+export const changeSchema: Decoder<Changes> = z
+  .strictObject({
+    schemaVersion: z.literal(SCHEMA_VERSION),
+    snapshotId: name,
+    base: name,
+    mergeBase: name,
+    head: name,
+    worktree: z.boolean(),
+    sourceId: name.optional(),
+    metadata: z
+      .array(z.strictObject({ file, before: labels, after: labels, only: z.boolean() }))
+      .optional(),
+    selectors: z.array(selector),
+    diagnostics: z.array(diagnostic.refine((d) => d.line <= d.end)),
+    history: z.array(history).optional(),
+  })
+  .refine(
+    (x) => x.worktree === (x.sourceId !== undefined),
+    'Workspace changes require a content ID',
+  )
 
 const request = {
   ...location,
@@ -106,12 +121,20 @@ export const snapshotSchema: Decoder<Snapshot> = z.strictObject({
     schemaVersion: z.literal(SCHEMA_VERSION),
     snapshotId: name,
     revision: name.nullable(),
+    source: z.strictObject({
+      kind: z.enum(['workspace', 'commit']),
+      head: name.nullable(),
+      prefix: root,
+      contentId: name,
+    }),
+    analysis: z.strictObject({ analyzer: name, language: name, plugins: z.array(name) }),
     roots: z.array(root).nonempty(),
     excluded: z.array(name),
     plugins: z.array(name),
     target: z.literal('default'),
   }),
-  files: z.array(z.strictObject({ file, hash: name, lines: line })),
+  packages: z.array(z.strictObject({ root, name: name.nullable() })),
+  files: z.array(z.strictObject({ file, hash: name, lines: line, packageRoot: root.nullable() })),
   symbols: z.array(
     z.strictObject({ ...location, id: symbolId, name, kind: name, space: space.optional() }),
   ),

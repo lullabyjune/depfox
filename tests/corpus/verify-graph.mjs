@@ -8,7 +8,7 @@ import {
 import { distribution } from './relations.mjs'
 import { check, finish } from './checks.mjs'
 // The frozen input model specifies every possible four-node directed graph without self-loops.
-// No source generation; construct only small in-memory records following the public v4 schema.
+// No source generation; construct only small in-memory records following the public v5 schema.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -77,8 +77,11 @@ for (const m of model.masks) {
   }
   const g = open(
     finalize({
+      packages: [],
       meta: {
-        schemaVersion: 4,
+        schemaVersion: 5,
+        source: { kind: 'workspace', head: null, prefix: '.', contentId: 'fixture' },
+        analysis: { analyzer: 'fixture', language: 'test', plugins: [] },
         snapshotId: 'pending',
         revision: null,
         target: 'default',
@@ -86,7 +89,7 @@ for (const m of model.masks) {
         excluded: [],
         plugins: ['fixture@1'],
       },
-      files: [{ file, lines: 5, hash: 'fixture' }],
+      files: [{ file, lines: 5, packageRoot: null, hash: 'fixture' }],
       symbols: [...ns, route].map((i) => ({
         file,
         line: i + 1,

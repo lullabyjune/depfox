@@ -8,6 +8,8 @@
 
 ## 从哪里读起
 
+本期 [M1.5 方案](33-m15-runtime.md)和[验收标准](34-m15-validation.md)覆盖源码视图、扩展、功能影响、报告、图探索及自举。见[候选验收记录](35-m15-acceptance.md)。
+
 从[首版目标与里程碑](16-milestones.md)和 [M1 v3 验收](28-m1-v3-acceptance.md)开始。回归涵盖分支 Diff、基础跨包分析和固定版本的真实项目。协作者拿到 JSON 后可以离线查询使用位置、受影响页面和代表链路。
 
 准备实现 Core 时，先读 [M1 数据与只读接口草案](20-core-contract.md)，对照 [TypeScript 类型](experiments/coreContract.ts)和[跨包样例](experiments/coreContract.example.test.ts)。第 13–15 篇保留问题场景和建模依据。

@@ -1,4 +1,5 @@
 import { analyzeFile } from './analyze.ts'
+export { readDocumentation } from './analyze.ts'
 import { link } from './link.ts'
 import type { LanguageAdapter } from './contract.ts'
 

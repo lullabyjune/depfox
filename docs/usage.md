@@ -1,77 +1,172 @@
 # CLI 和 Node API
 
-[返回首页](../README.md) · [电商演示](../samples/showcase/commerce/) · [alpha.3 安装与迁移](32-m1-v4-acceptance.md)
+[返回首页](../README.md) · [电商演示](../samples/showcase/commerce/) · [M1.5 方案](33-m15-runtime.md) · [alpha.3 发布记录](32-m1-v4-acceptance.md)
 
-下面用单应用 [react-orders](../samples/react-orders/) 分别查看直接使用与间接影响。示例输出路径须为新文件。若已运行 `pnpm demo`，可从第一条 `node` 命令开始。
-
-| 问题 | 预期结果 |
-| --- | --- |
-| 改了 `Button` 的一行实现，哪些页面需要回归？ | 找到 `/order`，展示 `Button → InternalButton → OrderPage` 的影响链路。 |
-| 准备下线 `Button`，要改哪些代码？ | 定位到 `InternalButton` 中直接使用它的文件和行号，识别导入别名。 |
-| 只拿到快照，能查出 `/order` 直接使用了哪些组件吗？ | 查到 `InternalButton`，再沿引用关系找到它使用的 `Button`。 |
+本页对应 **0.1.0-alpha.4 本地候选**，需要 Node.js 22.14+。可以在仓库构建，也可以把候选归档放进新目录，运行 `npm install --save-dev ./nightyang-depfox-0.1.0-alpha.4.tgz`。下文的 `npx depfox` 指安装后的候选。npm 已发布的 `@nightyang/depfox@0.1.0-alpha.3` 使用旧命令和 v4 格式。
 
 ## 从订单页开始
 
-使用 Node.js 22.14+ 和 pnpm 11.25.0，在 DepFox 根目录执行。依赖只安装在工具仓库。构图不运行待分析项目的代码、配置或安装脚本。
+在 DepFox 根目录使用 pnpm 11.25.0。依赖只安装在工具仓库。分析 [react-orders](../samples/react-orders/) 不运行应用，也不需要安装应用依赖。所有输出路径须是新文件。
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm build
-node packages/cli/dist/depfox.js build --root samples/react-orders --out orders.json
-node packages/cli/dist/depfox.js impact --snapshot orders.json --file src/ui/Button.tsx --line 2
-node packages/cli/dist/depfox.js refs --snapshot orders.json --file src/ui/Button.tsx --symbol Button
-node packages/cli/dist/depfox.js components --snapshot orders.json --page /order
-node packages/cli/dist/depfox.js components --snapshot orders.json --file src/pages.tsx --symbol InternalButton
+node packages/cli/dist/depfox.js snapshot --root samples/react-orders -o orders.json
+node packages/cli/dist/depfox.js consume impact --snapshot orders.json --file src/ui/Button.tsx --line 2
+node packages/cli/dist/depfox.js consume refs --snapshot orders.json --file src/ui/Button.tsx --symbol Button
+node packages/cli/dist/depfox.js consume components --snapshot orders.json --page /order
+node packages/cli/dist/depfox.js consume components --snapshot orders.json --file src/pages.tsx --symbol InternalButton
+node packages/cli/dist/depfox.js consume graph --snapshot orders.json --file src/ui/Button.tsx --symbol Button --depth 2 --format html -o orders-graph.html
 ```
 
-`impact` 返回 `pages` 和 `paths`，其中每个使用位置带有文件和行号。这里应只命中 `/order`。`refs` 分列直接引用、导入绑定、转发和间接使用者。两次 `components` 分别返回 InternalButton 和 Button。选择器使用相对分析根目录的路径，行号从 1 开始，支持闭区间 `--line 2-4`。
+| 问题 | 看什么 |
+| --- | --- |
+| 改 `Button` 的第 2 行，需要回归哪些页面？ | `impact` 只命中 `/order`，路径为 `Button → InternalButton → OrderPage`。同文件的 `Badge` 有自己的使用者。 |
+| 要下线 `Button`，先修改哪些地方？ | `refs` 的 `direct` 定位到 `InternalButton` 的 JSX。导入绑定、转发和间接使用者分开列出。 |
+| 订单页直接渲染了哪些组件？ | `components` 从 `/order` 查到 `InternalButton`，再从此声明查到 `Button`。页面和声明选择器互斥。 |
+| 想从这个组件继续查证 | 打开 `orders-graph.html` 搜索声明、查看文件和包、检查引用与传播边。`--depth` 是初始展开层数，搜索仍覆盖全图。 |
 
-同名的本地声明和导出指向不同符号时，用 `--declaration NAME` 或 `--export NAME` 明确查询对象。变更公共出口只沿经过这个出口的使用关系传播。
+## 从项目或子包发起查询
+
+在 Git 仓库中，默认分析根为仓库顶层。无 Git 时向上查找 `depfox.config.json` 或 `pnpm-workspace.yaml`，再尝试最近的 `package.json` 或当前目录。`--root` 显式改变边界。在线的 `--file`、`--scope`、`--config` 和输出路径相对**执行目录**，`--scope` 可重复指定。范围过窄时，跨包使用者可能不在图里。
+
+```sh
+npx depfox doctor
+npx depfox consume --list
+npx depfox consume impact --help
+npx depfox consume impact
+npx depfox consume impact --base main
+npx depfox consume impact --base main --head topic
+npx depfox consume impact --base main --worktree
+```
+
+以上分支示例假设本地有 `main` 和 `topic`。`doctor` 展示根目录、来源、范围、可用查询、证据数量和诊断。`--list` 不加载业务查询实现。
+
+| Impact 输入 | 旧侧 | 新侧 |
+| --- | --- | --- |
+| 无参数或 `--worktree` | HEAD | 最终工作区 |
+| `--base main` | main 与 HEAD 的共同祖先 | HEAD 提交 |
+| `--base main --head topic` | main 与 topic 的共同祖先 | topic 提交 |
+| `--base main --worktree` | main 与 HEAD 的共同祖先 | 最终工作区 |
+
+工作区分析以最终内容计算净变更，包含符合规则的未跟踪文件。暂存后又撤销的内容不会被重复计入。提交分析直接读取指定版本的文件和项目配置，无需切换分支。`--head` 必须带 `--base`，且与 `--worktree` 互斥。没有 Git 或尚无 HEAD 提交时可直接查源码，无法做分支比较。
+
+### 按文件或符号查
+
+在有 `src/price.ts` 文件的应用中，选一种方式指定起点。选择器不能和 Git 比较合用。查询特定提交的文件时加 `--ref HEAD` 或其他版本，默认读取当前工作区。
+
+| 参数 | 语义 |
+| --- | --- |
+| `--file src/price.ts` | Impact 检查文件内全部适用起点。Graph 可聚焦到该文件。 |
+| `--file src/price.ts --line 12-30` | 第 12 至 30 行，两端都包含，行号从 1 开始。单行可写 `--line 12`。 |
+| `--file src/price.ts --symbol calculate` | 按名称查找。若声明与出口同名且指向不同对象，需明确身份。 |
+| `--file src/price.ts --declaration calculate` | 查询本地声明及其使用者。 |
+| `--file src/price.ts --export calculate` | 只沿经过该公共出口的关系传播。直接导入底层实现的调用方不计入。 |
+
+`refs` 和按声明查询的 `components` 需要文件配合名称或行号。`graph` 可省略焦点，或使用 `--file`、`--symbol` 和正整数 `--depth`。
+
+### 用功能名描述业务入口
+
+在项目根创建 `depfox.config.json`。功能分析默认关闭，React 静态路由默认开启。纯 TypeScript 库可将 `routes` 设为 `false`，避免把没有页面挂载当成证据缺口。
+
+```json
+{ "features": true, "routes": true }
+```
+
+在模块顶层函数、类或单个运行时变量声明前添加 JSDoc。下例中修改 `calculatePrice` 会经过 `submitOrder`，命中 `order.submit`，并继续向调用者和页面传播。
+
+```ts
+const calculatePrice = (amount: number) => amount * 0.9
+
+/** @feat order.submit 提交订单 */
+export function submitOrder(amount: number) {
+  return calculatePrice(amount)
+}
+```
+
+- `@feat <key> <name>` 两项必填。key 使用字母、数字、下划线和连字符，可用点分段，每段首字符不能是连字符。名称可含中文和空格。
+- 同一功能可以标在多个声明上。结果按 key 汇总，每处声明保留自己的名称、位置和可达证据。同名标签不会在两个声明间创建依赖。
+- 无法绑定、缺字段、同一声明同一 key 名称冲突都有诊断。只改标签可在 `changes.metadata` 查看前后值。混合编辑保留标签记录，按实际实现变化分析业务影响。
+- 查询已有快照不会补跑插件。变更构图配置后重新生成快照。[完整可运行的购物车示例](../packages/cli/README.md)包含命中与排除对照。
+
+## 输出和证据
+
+终端中的内置查询默认返回文本，管道默认返回 JSON。脚本建议显式指定 `--format json`。`--verbose` 展开文本证据，`--metrics` 把耗时和内存指标写到标准错误。`-o` 或 `--output` 保存主产物，拒绝覆盖或复用输出路径。`snapshot` 写快照并在标准输出返回摘要。
+
+```sh
+npx depfox consume impact --snapshot orders.json --file src/ui/Button.tsx --symbol Button --format html -o impact.html --graph-out graph.html --json-out result.json --text-out result.txt
+```
+
+一条命令执行一次查询。`impact.html` 解释此次影响，`graph.html` 在完整图里展示同一查询，`result.json` 供自动化处理，`result.txt` 便于快速查阅。`impact` 和 `graph` 支持 HTML。`--graph-out` 只适用于 Impact。文件路径、声明名、业务标签和使用关系可能敏感，共享前检查报告和快照的接收范围。
+
+| 结果 | 如何判断 |
+| --- | --- |
+| `matched`、`zero` | 当前分析范围内有命中或没有命中。先看 `targets.pages` 和 `targets.features` 判断对应终点有没有启用。 |
+| `out-of-scope` | 输入未纳入快照，检查 `scope`。 |
+| `incomplete` | 已有证据仍可查看，同时有缺口需要人工核实。全图 `graphDiagnostics` 不一定与每个输入都有关。 |
+| `unknown-page` | Components 找不到可确认的页面挂载。Impact 在页面分析开启时也可能给出同名诊断。 |
+
+参数、输入格式、快照版本或运行失败会以非零状态退出。查询缺口通过结果状态表达。对 Impact 的批量输入，分别查看 `origins[i].status`、`diagnostics`、`pages`、`features`。`pathIds` 和 `featurePathIds` 指向本批次的 `paths` 与 `featurePaths`。页面和功能的路径分别保留调用位置、挂载或标签信息。`source`、`analysis`、`snapshotId`、`query.id` 可用于核对来源和查询身份。
+
+例如[订单自定义页](../samples/react-enterprise/system/apps/customer/orders.tsx#L41)第 43 行调用 `useDetail()` 并解构 `price`，第 44 行读取 `price[field]`。直接引用仍为第 43 行的 `call`。查金额影响时，`/custom` 留在候选页面内，`member-widened` 指向第 44 行。字段级排除还需人工核对。
 
 ## 在 Node 中离线使用
 
-使用 `npm install --save-dev @nightyang/depfox@alpha` 安装后，在 ESM 项目中按需引入查询。示例使用前一步生成的订单快照。旧版图需要重新构建，分支重放的变更文件也要重新生成。
+将 `orders.json` 交给安装了同版候选的 ESM 项目。`--snapshot` 和 SDK 的 `parse` 都只读取图。离线的 `--file` 按**快照根坐标**填写，禁止越界。CLI 不再接受 `--root`、`--scope`、`--ref` 或分支比较参数，离线 Impact 需要明确选择器。
 
 ```js
 import { readFileSync } from 'node:fs'
 import { parse } from '@nightyang/depfox'
-import { refs, findReferences } from '@nightyang/depfox/consumers/refs'
+import { refs } from '@nightyang/depfox/consumers/refs'
 import { impact } from '@nightyang/depfox/consumers/impact'
 import { components } from '@nightyang/depfox/consumers/components'
+import { graph } from '@nightyang/depfox/consumers/graph'
+import { renderImpactText } from '@nightyang/depfox/renderers'
 
-const graph = parse(readFileSync('orders.json', 'utf8'))
+const reader = parse(readFileSync('orders.json', 'utf8'))
 const change = [{ file: 'src/ui/Button.tsx', name: 'Button' }]
-const uses = refs(graph, change)
-console.log(findReferences(graph, uses.origins[0].ids[0], 'jsx'))
-console.log(impact(graph, change).pages)
-console.log(components(graph, '/order').direct)
+console.log(refs(reader, change).direct)
+console.log(components(reader, '/order').direct)
+console.log(renderImpactText(impact(reader, change)))
+console.log(graph(reader, change[0]).focus)
 ```
 
-[安装包样例](../samples/installed-sdk/)演示 TypeScript 接口和自定义 Consumer。程序化构图、插件与 Git 入口在 `@nightyang/depfox/build`。
+`@nightyang/depfox/runtime` 的 `runQuery(argv, cwd)` 接受去掉可执行文件名的 CLI 参数。帮助和列表返回字符串，其余调用返回含 `graph`、`result`、`metrics` 等字段的任务，文件写入由调用方决定。见[严格 TypeScript 示例](../samples/installed-sdk/runtime.mts)和[业务 Consumer 接入](11-config-and-consumers.md)。
 
-## 怎样核对动态字段
+### 在另一台机器上重放 Git 变更
 
-在[订单自定义页](../samples/react-enterprise/system/apps/customer/orders.tsx#L41)中，第 43 行调用 `useDetail()` 并解构 `price`，第 44 行读取 `price[field]`。查直接引用时仍能看到第 43 行的 `call`。查金额变更的影响时，`/custom` 会保留在候选页面内，`member-widened` 指向第 44 行。此时 `incomplete` 表示需要核对实际字段。批量查询应分别检查 `origins[i].diagnostics`，不能把汇总里的一条提示当成所有起点都有的问题。
+在有 Git 的生产端生成一对文件。下例使用当前目录，假设存在 `main` 分支。`executeSource` 通过第二个参数选择内置插件，此处显式开启功能和路由。
 
-## 分支回归与离线重放
+```js
+import { writeFileSync } from 'node:fs'
+import { planSource, executeSource } from '@nightyang/depfox/build'
 
-下文的 `depfox` 代表本地安装后的 `npx depfox` 命令。选择干净的 Git 仓库根目录，快照和变更文件放到仓库外。输出文件须为新路径。默认扫描整个根目录下的 JS/TS 源码，也可重复传入 `--scope` 同时包含应用与共享包。
-
-```sh
-depfox build --root ../app --scope apps --scope packages --out graph.json
-depfox diff --root ../app --base main --snapshot graph.json --out changes.json
-depfox impact --snapshot graph.json --changes changes.json --metrics
+const plan = planSource({ root: '.', git: { base: 'main' } })
+const { graph, changes } = executeSource(plan, { features: true, routes: true })
+writeFileSync('branch.json', JSON.stringify(graph.snapshot), { flag: 'wx' })
+writeFileSync('changes.json', JSON.stringify(changes), { flag: 'wx' })
 ```
 
-`diff` 比较共同祖先到 HEAD 的已提交变更。可用 `--head` 指定与快照一致的提交。没有可核对的 Git 版本时仍可使用符号、行号和页面查询。离线时只需查询工具、快照，以及重放分支时的变更文件。查询命令在标准输出返回 JSON，`--metrics` 将计时与峰值内存写到标准错误。
+在查询端只需要候选 SDK 和这两个文件。快照、提交或工作区内容身份不一致时会拒绝重放。
 
-`components` 接受 `--page` 或声明选择器，两者互斥。`--changes` 只用于 `impact` 离线重放，不能同时传单项选择器。无法确定默认基线时需显式传 `--base`。例如只有 `main/topic` 分支时，DepFox 不会把它当作 `main`。
+```js
+import { readFileSync } from 'node:fs'
+import { parse } from '@nightyang/depfox'
+import { replay } from '@nightyang/depfox/consumers/impact'
 
-| 返回值 | 如何判断 |
+const reader = parse(readFileSync('branch.json', 'utf8'))
+const changes = JSON.parse(readFileSync('changes.json', 'utf8'))
+console.log(replay(reader, changes).pages)
+```
+
+## 从 alpha.3 迁移
+
+| 旧流程 | M1.5 候选 |
 | --- | --- |
-| `matched`、`zero` | 分析范围内有命中或确认无命中 |
-| `out-of-scope` | 文件未纳入快照，检查 `scope` |
-| `incomplete` | 先看已命中的证据，再检查 `diagnostics`。其中包含全图缺口，不能据此断定某处缺口一定影响本次路径 |
-| `unknown-page` | 没有可确认的挂载。已知组件仍可通过 `refs` 核对 |
+| `build --out graph.json` | `snapshot -o graph.json`。可加 `--ref HEAD` 固定提交。 |
+| `impact`、`refs`、`components` | 在命令前加 `consume`。需要依赖图时用 `consume graph`。 |
+| `diff` 后再 `impact --changes` | 直接 `consume impact --base main`。跨机重放走上面的 SDK 流程。 |
+| v4 快照和变更文件 | 从原始版本重新生成整对 v5 数据，不能仅修改版本号。 |
+| 旧脚本按根目录拼接路径 | 核对在线执行目录和离线图内路径。机器读取结果时显式加 `--format json`。 |
 
-[设计文档](README.md) · [首版目标与里程碑](16-milestones.md) · [开发状态](STATUS.md)
+[设计文档](README.md) · [里程碑](16-milestones.md) · [开发状态](STATUS.md)

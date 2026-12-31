@@ -1,6 +1,6 @@
 {
   "name": "@nightyang/depfox",
-  "version": "0.1.0-alpha.3",
+  "version": "0.1.0-alpha.4",
   "description": "Trace JavaScript and TypeScript changes to React pages, inspect references and query dependency snapshots offline.",
   "keywords": [
     "static-analysis",
@@ -57,6 +57,18 @@
     "./consumers/components": {
       "types": "./dist/types/cli/src/consumers/components.d.ts",
       "import": "./dist/consumers/components.js"
+    },
+    "./consumers/graph": {
+      "types": "./dist/types/cli/src/consumers/graph.d.ts",
+      "import": "./dist/consumers/graph.js"
+    },
+    "./renderers": {
+      "types": "./dist/types/cli/src/renderers.d.ts",
+      "import": "./dist/renderers.js"
+    },
+    "./runtime": {
+      "types": "./dist/types/cli/src/runtime.d.ts",
+      "import": "./dist/runtime.js"
     }
   },
   "devDependencies": {
@@ -68,6 +80,10 @@
     "@depfox/query": "workspace:*",
     "@depfox/consumer-impact": "workspace:*",
     "@depfox/consumer-refs": "workspace:*",
-    "@depfox/consumer-components": "workspace:*"
+    "@depfox/consumer-components": "workspace:*",
+    "@depfox/plugin-feature": "workspace:*",
+    "@depfox/runtime": "workspace:*",
+    "@depfox/consumer-graph": "workspace:*",
+    "@depfox/renderers": "workspace:*"
   }
 }

@@ -26,14 +26,15 @@ function observe(dir) {
   mkdirSync(dir)
   const snapshot = join(dir, 'graph.json')
   const { symbols, edges, references, diagnostics } = invoke(
-    'build',
+    'snapshot',
     '--root',
     project,
-    '--out',
+    '-o',
     snapshot,
   )
   assert.deepEqual(diagnostics, [])
   const { pages } = invoke(
+    'consume',
     'impact',
     '--snapshot',
     snapshot,

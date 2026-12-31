@@ -190,7 +190,7 @@ async function observe(f, subject, folder, mutate) {
     snapshot = join(folder, mutate ? 'mutated.json' : 'control.json')
     execFileSync(
       process.execPath,
-      [join(folder, 'depfox.js'), 'build', '--root', subject.root, '--out', snapshot],
+      [join(folder, 'depfox.js'), 'snapshot', '--root', subject.root, '-o', snapshot],
       { cwd: folder },
     )
   }

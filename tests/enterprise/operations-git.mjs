@@ -1,7 +1,8 @@
+import { isolatedReplay, semantic } from '../contracts/replay.mjs'
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
 import { readFileSync, writeFileSync, cpSync } from 'node:fs'
-import { git, commit, invoke } from './project.mjs'
+import { cli, git, commit, invoke } from './project.mjs'
 
 const edits = {
   returnFreight: ['amount * 0.08', 'amount * 0.10'],
@@ -52,20 +53,10 @@ function patch({ root, work, gold }, keys) {
   const head = commit(project, label)
   const snapshot = join(work, label + '.graph.json')
   const changes = join(work, label + '.changes.json')
-  const build = invoke(work, 'build', '--root', project, '--out', snapshot)
+  const build = invoke(work, 'snapshot', '--ref', 'HEAD', '--root', project, '-o', snapshot)
   assert.equal(build.meta.revision, head)
-  const hit = invoke(
-    work,
-    'diff',
-    '--root',
-    project,
-    '--snapshot',
-    snapshot,
-    '--base',
-    base,
-    '--out',
-    changes,
-  )
+  const hit = semantic(invoke(work, 'consume', 'impact', '--root', project, '--base', base))
+  writeFileSync(changes, JSON.stringify(hit.changes))
   assert.equal(hit.changes.mergeBase, base)
   assert.equal(hit.changes.head, head)
   assert.deepEqual(hit.changes.selectors, selectors)
@@ -74,10 +65,10 @@ function patch({ root, work, gold }, keys) {
     selectors,
   )
   checkHit(hit, rows)
-  const offline = invoke(work, 'impact', '--snapshot', snapshot, '--changes', changes)
+  const offline = isolatedReplay(cli, snapshot, changes)
   assert.deepEqual(offline, hit)
   if (rows.length === 1) {
-    const args = ['impact', '--snapshot', snapshot, '--file', rows[0].file]
+    const args = ['consume', 'impact', '--snapshot', snapshot, '--file', rows[0].file]
     checkHit(invoke(work, ...args, '--line', String(selectors[0].line)), rows)
     checkHit(invoke(work, ...args, '--declaration', rows[0].name), rows)
   }
@@ -106,8 +97,7 @@ export function checkChanges(baseline) {
     ],
   )
   assert.throws(
-    () =>
-      invoke(baseline.work, 'impact', '--snapshot', rows[1].snapshot, '--changes', rows[0].changes),
+    () => isolatedReplay(cli, rows[1].snapshot, rows[0].changes),
     (e) => e.status === 1 && String(e.stderr).includes('Snapshot or revision mismatch'),
   )
   console.log('Verified Git, line, declaration, combined changes and offline replay')

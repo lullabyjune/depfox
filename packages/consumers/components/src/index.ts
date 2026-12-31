@@ -1,7 +1,10 @@
 import type { GraphReader, Selector, ReadFact, Diagnostic } from '@depfox/core'
 import { context, evidence, locate, registration, status, symbolOf } from '@depfox/query'
 
-/** 从 URL 对应的所有挂载或选定声明反查一层 JSX。包装组件内部的渲染需另行查询。 */
+/**
+ * 从 URL 对应的所有挂载或选定声明反查一层 JSX。包装组件内部的渲染需另行查询。
+ * @feat query.components 查询组件
+ */
 export function components(g: GraphReader, input: string | Selector) {
   const diagnostics: Diagnostic[] = []
   const mounts: ReadFact[] = []

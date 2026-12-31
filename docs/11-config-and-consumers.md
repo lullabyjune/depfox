@@ -1,14 +1,77 @@
 # 配置归属、共享分析产物与消费接口
 
-> M1 的三个 Consumer 有独立子路径，扩展由调用方显式提供。CLI 不执行业务配置。见[已实现的包边界](README.md#m1-工程边界)和[安装包类型用例](../samples/installed-sdk/query.mts)。下文中业务配置文件和多目标能力仍属设计讨论。
+> 本节描述 M1.5 的本地候选。多级配置、Target 和按包继承等原始方案保留在后面的设计讨论。实际用法以 [CLI 和 Node API](usage.md) 与[安装版类型样例](../samples/installed-sdk/)为准。
 
-## M1 查询入口
+## M1.5 的配置边界
 
-从 `@nightyang/depfox` 打开快照，按需引入 `@nightyang/depfox/consumers/refs`、`@nightyang/depfox/consumers/impact`、`@nightyang/depfox/consumers/components`。内部 `packages/query` 共享选择器定位、证据、传播状态与结果上下文。三类业务结果各由对应 Consumer 生成。构图入口单列为 `@nightyang/depfox/build`。
+假设设计系统团队要找出渲染次数较多的组件。快照已有 JSX 使用位置，团队只需写一个读取这些记录的 Consumer。若框架使用自定义路由注册器，快照没有注册证据，则需要在构图阶段用插件补充。Git 变更等外部输入由 Provider 提供。这三种职责分别注册，Core 只维护只读数据和共享注册机制。
+
+在根目录创建 `depfox.config.json`，也可以用 `--config` 显式指定一份 JSON 配置。显式配置替换默认设置。未设置时 `routes` 默认为 `true`，`features` 默认为 `false`。不配置任何 Consumer 也可以直接用四个内置查询。
+
+```json
+{
+  "features": true,
+  "routes": true,
+  "consumers": { "renders": "./tools/renders.mjs" }
+}
+```
+
+默认的构图配置来自选中源码视图。分析提交时，提交中的配置决定是否提取静态路由和[功能标签](usage.md#用功能名描述业务入口)。业务查询的模块只由调用方的配置指定。离线查询要使用自定义模块，显式传入查询侧的 `--config`。快照不能指定要执行的代码，也不能靠离线参数补齐快照缺失的构图事实。
+
+### 自定义查询示例
+
+将下面的模块保存为 `tools/renders.mjs`。它按声明统计快照中已解析的 JSX 出现次数，保留每个位置。两处渲染可能共享一条传播边，统计时应数引用记录。这个例子衡量源码使用位置，实际运行次数需要其他数据。
+
+```js
+export const cli = {
+  version: 1,
+  description: '按声明汇总已解析的 JSX 使用位置',
+  options: { minimum: { type: 'number', default: 1 } },
+}
+
+export default {
+  run(graph, { minimum }) {
+    if (!Number.isSafeInteger(minimum) || minimum < 1) throw new Error('minimum 必须是正整数')
+    const uses = new Map()
+    for (const { source, file, line, usage } of graph.snapshot.references) {
+      if (source === null || usage !== 'jsx') continue
+      if (!uses.has(source)) uses.set(source, [])
+      uses.get(source).push({ file, line })
+    }
+    const rows = []
+    for (const [id, locations] of uses) {
+      if (locations.length < minimum) continue
+      const { file, name } = graph.symbol(id)
+      rows.push({ file, name, locations })
+    }
+    return { rows, diagnostics: graph.diagnostics }
+  },
+}
+```
+
+在已安装候选的目录中运行。最后一条使用[订单示例](usage.md#从订单页开始)的快照。
+
+```sh
+npx depfox consume --list
+npx depfox consume renders --help
+npx depfox consume renders --config depfox.config.json --snapshot orders.json --minimum 2
+```
+
+订单示例中，`OrderPage` 和 `Preview` 都直接使用 `InternalButton`。结果保留这两处位置。只被渲染一次的 `Button` 不满足阈值。调整阈值无需重建快照。
+
+- 业务 ID 不得覆盖 `impact`、`refs`、`components` 或 `graph`。使用配置文件相对路径或已安装的 ESM 包名。只加载可信模块，它与调用者拥有相同的 Node.js 进程权限。
+- `consume --list` 只读清单。查看某个扩展的帮助会导入被选模块以读取 `cli`，不运行 `run`。选项支持 `string`、`number`、`boolean`、`required`、`multiple`、`default` 和 `choices`，不得覆盖公共控制参数。运行时验证业务约束仍由模块负责。
+- 自定义结果须可序列化为 JSON。需要每次查询独立实例时，导出同步 `create()` 工厂。运行结束或失败时调用实例的可选 `dispose()`。CLI 没有自动加载第三方构图插件或 Provider 的入口。
+
+### SDK 调用边界
+
+从 `@nightyang/depfox` 打开快照，按需引入 `/consumers/refs`、`/consumers/impact`、`/consumers/components`、`/consumers/graph`。内部 `packages/query` 共享选择器定位、证据、传播状态与结果上下文。构图入口单列为 `@nightyang/depfox/build`。CLI 与 `/runtime` 共用参数和任务调度。`/renderers` 读取查询结果和图投影，生成文本或离线 HTML。见[安装后示例](../samples/installed-sdk/runtime.mts)。
 
 查询应区分当前匹配、可证明零命中、范围外和证据不全。联合查询保留每个输入的结果，批次可以同时有命中与缺口。按注册行或出口查询时约束首跳。查询声明可覆盖其不同出口和普通使用。详见[逐输入反例](../tests/behavior/decisions.test.mjs)。
 
-[返回设计索引](README.md) · 2026-12-18 · 讨论稿，示意 API 未实现
+## 后续设计讨论
+
+[返回设计索引](README.md) · 2026-12-18 原始讨论稿。以下多目标、TypeScript 配置和示意接口仍属设想。当前 CLI 只读取单份 JSON 配置。
 
 建议允许根配置和包配置同时存在。根配置定义仓库共同约定和允许范围，包配置只描述本包差异，Target 表达运行形态。一个包无本地配置时直接继承默认值。一次引擎运行仍只有一个调度器和一张选定范围内的共享图。
 
@@ -118,7 +181,7 @@ import type { GraphReader, SymbolId } from '@nightyang/depfox'
 import { findReferences } from '@nightyang/depfox/consumers/refs'
 
 export function findDirectRenders(graph: GraphReader, id: SymbolId) {
-  return findReferences(graph, id, { usage: 'jsx' })
+  return findReferences(graph, id, 'jsx')
 }
 ```
 

@@ -24,12 +24,16 @@ function licenseOf(root) {
   const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
   const label = pkg.name + '@' + pkg.version
   // 新的授权条款需要先核对其分发要求。已有依赖沿用安装包中的原始声明。
-  assert(['MIT', 'ISC'].includes(pkg.license), 'Review license for ' + label)
+  assert(['MIT', 'ISC', 'BSD-3-Clause'].includes(pkg.license), 'Review license for ' + label)
   const documents = readdirSync(root)
     .filter((name) => /^(licen[cs]e|notice|copying)([.-]|$)/i.test(name))
     .sort()
   const body = documents.map((name) => readFileSync(join(root, name), 'utf8').trim()).join('\n\n')
-  assert(/copyright/i.test(body) && /permission notice/i.test(body), 'Missing license for ' + label)
+  const terms =
+    pkg.license === 'BSD-3-Clause'
+      ? /Redistribution and use[\s\S]*DISCLAIMED/i
+      : /permission notice/i
+  assert(/copyright/i.test(body) && terms.test(body), 'Missing license for ' + label)
   return label + ' (' + pkg.license + ')\n\n' + body
 }
 

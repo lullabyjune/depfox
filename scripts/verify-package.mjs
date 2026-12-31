@@ -13,8 +13,8 @@ const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
 assert.deepEqual(manifest.dependencies ?? {}, {})
 verifyDistribution(root, manifest)
 verifyQuickStart(dir, root, manifest)
-for (const file of ['build.mts', 'query.mts', 'evidence.mts'])
-  copyFileSync(resolve('samples/installed-sdk', file), join(dir, file))
+const examples = ['build.mts', 'query.mts', 'evidence.mts', 'runtime.mts']
+for (const file of examples) copyFileSync(resolve('samples/installed-sdk', file), join(dir, file))
 const tsc = createRequire(import.meta.url).resolve('typescript/bin/tsc')
 node(
   tsc,
@@ -25,9 +25,7 @@ node(
   '--strict',
   '--noUncheckedIndexedAccess',
   '--exactOptionalPropertyTypes',
-  'build.mts',
-  'query.mts',
-  'evidence.mts',
+  ...examples,
 )
 mkdirSync(join(dir, 'business'))
 writeFileSync(join(dir, 'business/orders.ts'), 'export const Price=1\nexport const Order=2\n')
@@ -46,4 +44,13 @@ import {readFileSync} from 'node:fs'
 check(readFileSync('graph.json','utf8'))`,
 )
 node('--permission', '--allow-fs-read=' + dir, 'check.mjs')
+// The application and its config still exist next to shop.json. Grant access
+// only to the SDK, this entry point and the snapshot, with no Git subprocess.
+node(
+  '--permission',
+  '--allow-fs-read=' + join(dir, 'node_modules'),
+  '--allow-fs-read=' + join(dir, 'runtime.mjs'),
+  '--allow-fs-read=' + join(dir, 'quick-start/shop.json'),
+  'runtime.mjs',
+)
 console.log('Installed SDK checks passed for ' + manifest.name + '@' + manifest.version)

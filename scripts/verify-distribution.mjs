@@ -27,30 +27,73 @@ export function verifyDistribution(root, manifest) {
   for (const name of ['@babel/parser', 'zod', 'yaml']) assert(terms.includes(name + '@'), name)
 }
 
-/** 直接取用户拿到的示例，在一个没有业务依赖的新目录运行。 */
+function verifyReports(cwd, hit) {
+  const read = (path) => readFileSync(join(cwd, path), 'utf8')
+  const report = (path) => {
+    const payload = read(path).match(
+      /<script type="application\/json" id="report">([\s\S]+?)<\/script>/,
+    )
+    assert(payload, 'Expected embedded report data in ' + path)
+    return JSON.parse(payload[1])
+  }
+  const impact = report('impact.html')
+  const graph = report('graph.html')
+  const explore = report('explore.html')
+  assert.equal(impact.mode, 'impact')
+  assert.equal(graph.mode, 'graph')
+  assert.deepEqual(impact.impact, hit)
+  assert.deepEqual(graph.impact, hit)
+  assert.deepEqual(JSON.parse(read('result.json')), hit)
+  const text = read('result.txt')
+  for (const token of ['/cart', 'cart.discount', hit.query.id]) assert(text.includes(token), token)
+  assert.equal(explore.mode, 'graph')
+  assert.equal(explore.graph.snapshotId, hit.snapshotId)
+  assert.equal(explore.graph.focus.depth, 2)
+  assert.deepEqual(
+    explore.graph.focus.ids.map((id) => explore.graph.symbols[id].name),
+    ['discount'],
+  )
+}
+
+/** 从安装包直接取出样例、配置和命令。只运行约定的参数列表，文档不会被当作 shell 执行。 */
 export function verifyQuickStart(dir, pkg, manifest) {
   const readme = readFileSync(join(pkg, 'README.md'), 'utf8')
-  assert(readme.includes('npm install --save-dev ' + manifest.name + '@alpha'))
+  const archive = manifest.name.slice(1).replace('/', '-') + '-' + manifest.version + '.tgz'
+  assert(readme.includes('npm install --save-dev ./' + archive))
+  assert(readme.includes(manifest.name + '@0.1.0-alpha.3'))
   assert(readme.includes("from '" + manifest.name + "/consumers/impact'"))
   const source = readme.match(/```tsx\r?\n([\s\S]*?)```/)[1]
+  const config = readme.match(/```json\r?\n([\s\S]*?)```/)[1]
+  const sample = readme.match(/```js\r?\n([\s\S]*?)```/)[1]
+  const commands = [...readme.matchAll(/^npx depfox (.+)$/gm)].map(([, args]) =>
+    args.trim().split(/\s+/),
+  )
+  assert.equal(commands.length, 6)
   const cwd = join(dir, 'quick-start')
   mkdirSync(cwd)
   writeFileSync(join(cwd, 'shop.tsx'), source)
+  writeFileSync(join(cwd, 'depfox.config.json'), config)
   const cli = join(pkg, manifest.bin.depfox)
-  const run = (...args) =>
-    JSON.parse(execFileSync(process.execPath, [cli, ...args], { cwd, encoding: 'utf8' }))
-  run('build', '--root', '.', '--out', 'shop.json')
-  const graph = ['--snapshot', 'shop.json']
-  const target = [...graph, '--file', 'shop.tsx', '--symbol', 'discount']
-  const hit = run('impact', ...target)
-  assert.deepEqual([hit.status, hit.pages, hit.diagnostics], ['matched', ['/cart'], []])
+  const exec = (args) => execFileSync(process.execPath, args, { cwd, encoding: 'utf8' })
+  const run = (index) => exec([cli, ...commands[index]])
+  const summary = JSON.parse(run(0))
+  const hit = JSON.parse(run(1))
+  assert.equal(hit.snapshotId, summary.meta.snapshotId)
   assert.deepEqual(
-    run('refs', ...target).direct.map((r) => r.ownerName),
+    [hit.status, hit.pages, hit.features, hit.diagnostics],
+    ['matched', ['/cart'], ['cart.discount'], []],
+  )
+  assert.deepEqual(
+    JSON.parse(run(2)).direct.map((r) => r.ownerName),
     ['Total'],
   )
-  const components = run('components', ...graph, '--page', '/cart')
   assert.deepEqual(
-    components.direct.map((r) => r.local),
+    JSON.parse(run(3)).direct.map((r) => r.local),
     ['Total'],
   )
+  assert.equal(run(4), '')
+  assert.equal(run(5), '')
+  verifyReports(cwd, hit)
+  writeFileSync(join(cwd, 'readme.mjs'), sample)
+  assert.match(exec(['readme.mjs']), /cart\.discount.*\/cart/)
 }

@@ -16,13 +16,16 @@
     "format": "prettier --write packages tests scripts eslint.config.js",
     "test:unit": "node scripts/check-suite.mjs unit",
     "test:integration": "node scripts/check-suite.mjs integration",
-    "test": "pnpm build && pnpm test:acceptance && pnpm test:enterprise:diagnostics && node --import tsx tests/enterprise/operations.mjs acceptance && node --import tsx scripts/enterprise/control.mjs",
+    "test": "pnpm build && pnpm test:acceptance && pnpm test:m15 && node scripts/m15-faults.mjs && pnpm test:enterprise:diagnostics && node --import tsx tests/enterprise/operations.mjs acceptance && node --import tsx scripts/enterprise/control.mjs",
     "test:enterprise": "pnpm test:enterprise:diagnostics && pnpm test:operations",
     "test:operations": "node --import tsx tests/enterprise/operations.mjs verify",
     "test:operations:mutations": "node --import tsx tests/enterprise/operations.mjs mutations && node --import tsx scripts/enterprise/control.mjs",
     "test:enterprise:diagnostics": "node --import tsx tests/enterprise/run.mjs --diagnostics",
     "test:enterprise:precision": "node --import tsx tests/enterprise/run.mjs --precision",
-    "test:plan": "node --import tsx scripts/corpus/accept.mjs plan && node --import tsx tests/enterprise/operations.mjs plan",
+    "test:plan": "node --import tsx scripts/corpus/accept.mjs plan && node --import tsx tests/enterprise/operations.mjs plan && node scripts/m15-plan.mjs plan",
+    "test:m15": "node scripts/check-suite.mjs m15",
+    "test:browser": "node --import tsx tests/m15/report-browser.mjs",
+    "self-impact": "node scripts/self-impact.mjs",
     "test:acceptance": "node --import tsx scripts/corpus/accept.mjs",
     "test:corpus": "node --import tsx scripts/corpus/run.mjs",
     "test:fixture-audit": "node --import tsx scripts/corpus/run.mjs audit",
@@ -50,6 +53,10 @@
     "@depfox/plugin-react-routes": "workspace:*",
     "@depfox/consumer-impact": "workspace:*",
     "@depfox/consumer-refs": "workspace:*",
-    "@depfox/consumer-components": "workspace:*"
+    "@depfox/consumer-components": "workspace:*",
+    "@depfox/plugin-feature": "workspace:*",
+    "@depfox/runtime": "workspace:*",
+    "@depfox/consumer-graph": "workspace:*",
+    "@depfox/renderers": "workspace:*"
   }
 }

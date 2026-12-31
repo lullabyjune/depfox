@@ -6,15 +6,18 @@ function data() {
   const at = { file: 'a.ts', line: 1, end: 1 }
   return {
     meta: {
-      schemaVersion: 4,
+      schemaVersion: 5,
       snapshotId: 'example',
       revision: null,
+      source: { kind: 'workspace', head: null, prefix: '.', contentId: 'sample' },
+      analysis: { analyzer: 'test', language: 'test', plugins: [] },
       target: 'default',
       roots: ['.'],
       excluded: [],
       plugins: [],
     },
-    files: [{ file: 'a.ts', lines: 1, hash: 'file' }],
+    packages: [],
+    files: [{ file: 'a.ts', lines: 1, hash: 'file', packageRoot: null }],
     anchors: [],
     symbols: [
       { ...at, id: 0, name: 'a', kind: 'variable' },
@@ -69,7 +72,7 @@ await test('Corrupt identities, ranges, evidence, targets and endpoints fail on 
   ]
   for (const [index, bad] of [
     { ...s, meta: { ...s.meta, schemaVersion: 1 } },
-    { ...s, meta: { ...s.meta, schemaVersion: 5 } },
+    { ...s, meta: { ...s.meta, schemaVersion: 6 } },
     { ...s, symbols: [s.symbols[0], s.symbols[0]] },
     { ...s, references: [{ ...s.references[0], end: 2 }] },
     { ...s, edges: [{ ...s.edges[0], from: 99 }] },
@@ -94,7 +97,7 @@ await test('Corrupt identities, ranges, evidence, targets and endpoints fail on 
 })
 
 await test('Old payloads explicitly request a rebuild before schema decoding', () => {
-  for (const version of [1, 2, 3, 5]) {
+  for (const version of [1, 2, 3, 4, 6]) {
     const unsupported = { meta: { schemaVersion: version } }
     expectFailure('codec.rejection', () => open(unsupported), /rebuild/i)
     expectFailure('codec.rejection', () => parse(JSON.stringify(unsupported)), /rebuild/i)
@@ -151,7 +154,7 @@ await test('Plugin evidence is provenance-bound and may connect symbols in disti
   const input = {
     ...s,
     meta: { ...s.meta, plugins: [plugin] },
-    files: [...s.files, { file, lines: 1, hash: 'b' }],
+    files: [...s.files, { file, lines: 1, hash: 'b', packageRoot: null }],
     symbols: [s.symbols[0], { ...s.symbols[1], file, kind: 'plugin:virtual' }],
     references: [{ ...s.references[0], usage: 'plugin', plugin }],
   }
@@ -206,7 +209,12 @@ await test('Reverse indexes follow named exports, star forwarding and exported l
   const barrel = { file: 'barrel.ts', line: 1, end: 1 }
   const star = { ...barrel, file: 'star.ts' }
   const alias = { ...barrel, file: 'alias.ts' }
-  const extra = [barrel, star, alias].map(({ file }) => ({ file, lines: 1, hash: file }))
+  const extra = [barrel, star, alias].map(({ file }) => ({
+    file,
+    lines: 1,
+    hash: file,
+    packageRoot: null,
+  }))
   const graph = {
     ...input,
     files: [...input.files, ...extra],

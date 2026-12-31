@@ -1,3 +1,5 @@
+import assert from 'node:assert/strict'
+import { m15Plan } from './m15-plan.mjs'
 import { readCases } from '../tests/contracts/ledger.mjs'
 // A successful test process alone does not prove that every expected case ran.
 import { spawnSync } from 'node:child_process'
@@ -6,6 +8,7 @@ import { resolve } from 'node:path'
 import { verifyCoverage } from './coverage.mjs'
 
 const patterns = {
+  m15: 'tests/m15/*.test.mjs',
   behavior: 'tests/behavior/*.test.mjs',
   integration: 'tests/integration/*.test.ts',
   unit: 'packages/**/src/*.test.ts',
@@ -53,6 +56,11 @@ if (
   throw new Error('Failed, missing, cancelled or skipped tests. See ' + prefix + '.tap')
 }
 if (report && !existsSync(report)) throw new Error('Missing matrix execution report')
+if (suite === 'm15') {
+  assert.deepEqual([...names].sort(), m15Plan())
+  writeFileSync(prefix + '.json', JSON.stringify(names, null, 2))
+  process.exit(0)
+}
 verifyCoverage(suite, names)
 const checked = readCases(observations, suite, names)
 writeFileSync(prefix + '.observations.json', JSON.stringify(checked, null, 2))

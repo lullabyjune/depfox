@@ -1,9 +1,11 @@
 import { open, finalize } from '@depfox/core'
 
 const meta = {
-  schemaVersion: 4,
+  schemaVersion: 5,
+  source: { kind: 'workspace', head: 'head', prefix: '.', contentId: 'fixture' },
+  analysis: { analyzer: 'fixture', language: 'test', plugins: [] },
   snapshotId: 'pending',
-  revision: 'head',
+  revision: null,
   target: 'default',
   roots: ['.'],
   excluded: [],
@@ -13,8 +15,9 @@ export function consumerGraph(contract = 'web.mount@1', path: unknown = '/demo')
   const at = { file: 'page.tsx', line: 1, end: 1 }
   return open(
     finalize({
+      packages: [],
       meta,
-      files: [{ file: at.file, lines: 3, hash: 'file' }],
+      files: [{ file: at.file, lines: 3, packageRoot: null, hash: 'file' }],
       symbols: [
         { ...at, id: 0, name: 'a', kind: 'variable' },
         { ...at, id: 1, name: 'b', kind: 'variable' },

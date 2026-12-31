@@ -46,7 +46,7 @@ function trial(t) {
   gold.audit = audit
   gold.periodSites = audit.periodSites
   const snapshot = join(work, id + '.json')
-  const { files, symbols, edges } = invoke(work, 'build', '--root', root, '--out', snapshot)
+  const { files, symbols, edges } = invoke(work, 'snapshot', '--root', root, '-o', snapshot)
   const { records } = probe(dist, snapshot, gold)
   const delta = t ? compareVariant(t, report.variants.original.records, records) : []
   report.variants[id] = {

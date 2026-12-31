@@ -2,7 +2,7 @@ import { posix } from 'node:path'
 import { createHash } from 'node:crypto'
 import picomatch from 'picomatch'
 import { parse } from 'yaml'
-import type { SnapshotDraft, Resolution } from '@depfox/core'
+import type { SnapshotDraft, Resolution, SourceView } from '@depfox/core'
 import type { TaskPlugins } from './plugins.ts'
 import { contains, Discovery } from './discovery.ts'
 
@@ -75,7 +75,7 @@ export interface Revision {
 }
 
 export function plan(
-  root: string,
+  view: SourceView,
   roots: string[],
   plugins: Pick<TaskPlugins<unknown>, 'access' | 'plan'>,
   accepts: (file: string) => boolean,
@@ -85,7 +85,7 @@ export function plan(
   plugins.plan(roots, (path) => denied.add(normalize(path)))
   if (denied.has('.')) throw new Error('No sources in scope: .')
   const discovery = new Discovery({
-    root,
+    view,
     roots,
     denied,
     accepts,
@@ -101,6 +101,7 @@ export function plan(
     workspace === undefined ? packages.get('.')?.workspaces : parse(workspace),
   )
   discovery.scan(member)
+  discovery.prepare()
   for (const path of roots) {
     if (![...files].some((file) => contains(path, file)))
       throw new Error('No sources in scope: ' + path)
@@ -114,7 +115,10 @@ export function plan(
     names.set(pkg.name, [...(names.get(pkg.name) ?? []), pkg])
   }
   const incompleteWorkspace = discovery.incompleteWorkspace
+  const inputs = Array.from(manifests, ([file, code]) => [file, hash(code)] as const).sort()
   return {
+    inputs,
+    owner: (file: string) => packageOf(packages, file)?.dir ?? null,
     files,
     candidates,
     roots,

@@ -47,7 +47,10 @@ function importsAndForwards(g: GraphReader, roots: Set<State>) {
   return { bindings, forwards: [...forwards] }
 }
 
-/** 按引用位置返回直接使用，按声明返回间接使用。间接可达性不需要构建页面解释路径。 */
+/**
+ * 按引用位置返回直接使用，按声明返回间接使用。间接可达性不需要构建页面解释路径。
+ * @feat query.refs 查询引用
+ */
 export function refs(g: GraphReader, selectors: readonly Selector[]) {
   const { selections, roots } = locate(g, selectors)
   const direct = directEvidence(g, roots)

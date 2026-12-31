@@ -22,7 +22,9 @@ function checkBranchRanges() {
   const graph = open(
     finalize({
       meta: {
-        schemaVersion: 4,
+        schemaVersion: 5,
+        source: { kind: 'commit', head: revision, prefix: '.', contentId: 'sample' },
+        analysis: { analyzer: 'test', language: 'test', plugins: [] },
         snapshotId: 'pending',
         revision,
         roots: ['.'],
@@ -30,7 +32,8 @@ function checkBranchRanges() {
         plugins: [],
         target: 'default',
       },
-      files: [{ file, hash: 'prices', lines: 3 }],
+      packages: [],
+      files: [{ file, hash: 'prices', lines: 3, packageRoot: null }],
       anchors: [],
       symbols: [],
       references: [],

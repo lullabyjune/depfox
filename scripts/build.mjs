@@ -1,3 +1,4 @@
+import { inlineReport } from '../packages/renderers/inline.mjs'
 import { build } from 'esbuild'
 import ts from 'typescript'
 import { dirname, resolve, relative } from 'node:path'
@@ -5,10 +6,13 @@ import { writeFileSync, mkdirSync } from 'node:fs'
 import { recordDistribution } from './distribution.mjs'
 
 const source = 'packages/cli/src'
-const names = ['refs', 'components', 'impact']
+const names = ['refs', 'components', 'impact', 'graph']
 const consumers = names.map((name) => 'consumers/' + name)
+const manifest = JSON.parse(ts.sys.readFile('packages/cli/package.json'))
 const common = {
+  define: { __DEPFOX_VERSION__: JSON.stringify(manifest.version) },
   metafile: true,
+  plugins: [inlineReport()],
   bundle: true,
   platform: 'node',
   target: 'node22',
@@ -18,8 +22,8 @@ const common = {
 }
 const cli = await build({
   ...common,
-  entryPoints: [source + '/depfox.ts'],
-  external: ['./producer.js', ...consumers.map((path) => './' + path + '.js')],
+  entryPoints: [source + '/depfox.ts', source + '/runtime.ts'],
+  external: ['./producer.js', './renderers.js', ...consumers.map((path) => './' + path + '.js')],
   banner: { js: '#!/usr/bin/env node' },
 })
 const producer = await build({
@@ -29,10 +33,14 @@ const producer = await build({
     js: "import {createRequire} from 'node:module'; const require=createRequire(import.meta.url)",
   },
 })
-const entries = ['index', 'build', ...consumers].map((path) => source + '/' + path + '.ts')
+const entries = ['index', 'build', 'runtime', 'renderers', ...consumers].map(
+  (path) => source + '/' + path + '.ts',
+)
 const queries = await build({
   ...common,
-  entryPoints: entries.filter((path) => path !== source + '/build.ts'),
+  entryPoints: entries.filter(
+    (path) => path !== source + '/build.ts' && path !== source + '/runtime.ts',
+  ),
 })
 recordDistribution([cli, producer, queries], declarations(entries))
 
@@ -66,6 +74,10 @@ function declarations(entries) {
         return quote + (path.startsWith('.') ? path : './' + path) + quote
       })
       .replace(/\.ts(['"])/g, '.js$1')
+      // Inferred return types may use extensionless import("./peer") references.
+      .replace(/import\((['"])(\.{1,2}\/[^'"]+)\1\)/g, (ref, quote, path) =>
+        path.endsWith('.js') ? ref : 'import(' + quote + path + '.js' + quote + ')',
+      )
     files.set(resolve(file), contents)
   })
   const diagnostics = [...ts.getPreEmitDiagnostics(program), ...result.diagnostics]

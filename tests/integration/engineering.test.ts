@@ -43,7 +43,7 @@ await test('Core bundles independently. Offline CLI has no producer, Git or Babe
       bundle: true,
       write: false,
       metafile: true,
-      external: ['./producer.js', './consumers/*.js'],
+      external: ['./producer.js', './consumers/*.js', './renderers.js'],
     })
     const inputs = Object.keys(result.metafile.inputs).map((path) =>
       relative(resolve('.'), path).replaceAll('\\', '/'),

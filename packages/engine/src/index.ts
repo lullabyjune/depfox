@@ -1,6 +1,7 @@
 import { SCHEMA_VERSION, finalize, open, type Plugin, type SnapshotDraft } from '@depfox/core'
 import { javascript, type Tag } from '@depfox/language-javascript'
-import type { LanguageAdapter, LinkedModule } from '@depfox/core'
+import type { LanguageAdapter, LinkedModule, SourceView } from '@depfox/core'
+import { directory, identify } from './source.ts'
 import { reactRoutes } from '@depfox/plugin-react-routes'
 import { hash, normalize, plan, resolveRequests, type Revision } from './project.ts'
 import { merge, linkContexts, linkEdges } from './link.ts'
@@ -9,17 +10,25 @@ export { normalize, reactRoutes }
 export type { Revision, PluginSelection }
 export type BuildPlugin = Plugin<Tag>
 
-function emptySnapshot(roots: string[], excluded: string[], plugins: string[]): SnapshotDraft {
+function emptySnapshot(
+  roots: string[],
+  excluded: string[],
+  plugins: string[],
+  language: string,
+): SnapshotDraft {
   return {
     meta: {
       schemaVersion: SCHEMA_VERSION,
       target: 'default',
       snapshotId: 'pending',
       revision: null,
+      source: { kind: 'workspace', head: null, prefix: '.', contentId: 'pending' },
+      analysis: { analyzer: 'depfox@5', language, plugins: [...plugins] },
       roots,
       excluded,
       plugins,
     },
+    packages: [],
     files: [],
     symbols: [],
     anchors: [],
@@ -34,9 +43,11 @@ function emptySnapshot(roots: string[], excluded: string[], plugins: string[]): 
   }
 }
 
-/** JS/TS 项目的便捷入口。未显式指定插件时启用 React 路由提取。 */
+/** JS/TS 项目的便捷入口。未显式指定插件时启用 React 路由提取。
+ * @feat snapshot.build 构建源码快照
+ */
 export function build(
-  root: string,
+  root: string | SourceView,
   scope: readonly string[] = ['.'],
   revision: Revision | null = null,
   plugins: PluginSelection<Tag> = [reactRoutes()],
@@ -51,7 +62,7 @@ export function build(
  */
 export function buildWith<Event>(
   language: LanguageAdapter<Event>,
-  root: string,
+  root: string | SourceView,
   scope: readonly string[] = ['.'],
   revision: Revision | null = null,
   plugins: PluginSelection<Event> = [],
@@ -61,8 +72,12 @@ export function buildWith<Event>(
   try {
     const enabled = task.setup(plugins)
     const roots = [...new Set(scope.map(normalize))].sort()
-    const project = plan(root, roots, task, (file) => language.accepts(file), revision)
-    const graph = emptySnapshot(roots, project.excluded, enabled)
+    const view = typeof root === 'string' ? directory(root) : root
+    if (typeof root !== 'string' && revision)
+      throw new Error('A source view already owns its revision')
+    const project = plan(view, roots, task, (file) => language.accepts(file), revision)
+    const adapter = Object.is(language, javascript) ? 'javascript@5' : 'custom'
+    const graph = emptySnapshot(roots, project.excluded, enabled, adapter)
     const modules = new Map<string, LinkedModule>()
     const started = performance.now()
     // 模块合并顺序决定表内 ID，不能依赖文件系统枚举顺序。
@@ -70,10 +85,16 @@ export function buildWith<Event>(
       const code = project.read(file)
       graph.files.push({
         file,
+        packageRoot: project.owner(file),
         hash: hash(code),
         lines: code.split(/\r\n|[\n\r\u2028\u2029]/).length,
       })
-      const summary = language.analyzeFile(file, code, (event) => task.analyze(file, event, graph))
+      const summary = language.analyzeFile(
+        file,
+        code,
+        (event) => task.analyze(file, event, graph),
+        task.documentation(file, graph),
+      )
       modules.set(file, merge(graph, summary))
     }
     const parsed = performance.now()
@@ -84,7 +105,7 @@ export function buildWith<Event>(
     task.link(linkContexts(graph, modules))
     linkEdges(graph)
     const linked = performance.now()
-    graph.meta.revision = revision?.finish() ?? null
+    identify(graph, view, project, revision?.finish() ?? null)
     const snapshot = finalize(graph)
     task.ready(() => open(snapshot))
     return { snapshot, parseMs: parsed - started, linkMs: linked - parsed }

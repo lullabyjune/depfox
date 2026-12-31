@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs'
+import { isolatedReplay, semantic } from '../contracts/replay.mjs'
 import { verifyAnswer } from '../contracts/evidence.mjs'
 // Run against the selected distribution, including the JavaScript entry points.
 import assert from 'node:assert/strict'
@@ -27,22 +29,7 @@ export function fixture(files) {
   }
   write('package.json', manifest)
   for (const [path, text] of Object.entries(files)) write(path, text)
-  const git = (...args) =>
-    execFileSync(
-      'git',
-      [
-        '-c',
-        'user.name=DepFox Review',
-        '-c',
-        'user.email=review@local.invalid',
-        '-c',
-        'commit.gpgsign=false',
-        '-c',
-        'core.autocrlf=false',
-        ...args,
-      ],
-      { cwd: root, encoding: 'utf8' },
-    ).trim()
+  const git = gitFor(root)
   function commit() {
     git('add', '.')
     git('commit', '-qm', 'fixture')
@@ -57,12 +44,24 @@ export function fixture(files) {
     const graph = join(dir, 'graph.json')
     const cliCall = (...args) =>
       JSON.parse(execFileSync(process.execPath, [cli, ...args], { cwd: dir, encoding: 'utf8' }))
-    cliCall('build', '--root', root, '--out', graph, ...scope.flatMap((s) => ['--scope', s]))
-    const query = (name, ...args) => cliCall(name, '--snapshot', graph, ...args)
+    const ranges = scope.flatMap((s) => ['--scope', resolve(root, s)])
+    cliCall(
+      'snapshot',
+      '--root',
+      root,
+      '-o',
+      graph,
+      ...ranges,
+      ...(existsSync(join(root, '.git')) ? ['--ref', 'HEAD'] : []),
+    )
+    const query = (name, ...args) => cliCall('consume', name, '--snapshot', graph, ...args)
     function diff(base) {
       const out = join(dir, 'changes.json')
-      const result = query('diff', '--root', root, '--base', base, '--out', out)
-      const replay = query('impact', '--changes', out)
+      const result = semantic(
+        cliCall('consume', 'impact', '--root', root, '--base', base, ...ranges),
+      )
+      writeFileSync(out, JSON.stringify(result.changes))
+      const replay = isolatedReplay(cli, graph, out)
       assert.deepEqual(replay, result, 'branch and offline answers must agree')
       return result
     }
@@ -84,4 +83,24 @@ function queries(snapshot) {
   const uses = (sel) => query(refs, sel)
   const direct = (sel) => uses(sel).direct.map((r) => [r.file, r.line, r.ownerName, r.usage])
   return { hit, uses, direct, query: snapshot.query, diff: snapshot.diff }
+}
+function gitFor(root) {
+  const git = (...args) =>
+    execFileSync(
+      'git',
+      [
+        '-c',
+        'user.name=DepFox Review',
+        '-c',
+        'user.email=review@local.invalid',
+        '-c',
+        'commit.gpgsign=false',
+        '-c',
+        'core.autocrlf=false',
+        ...args,
+      ],
+      { cwd: root, encoding: 'utf8' },
+    ).trim()
+
+  return git
 }

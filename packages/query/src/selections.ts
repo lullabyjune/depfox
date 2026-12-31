@@ -164,8 +164,13 @@ class Locator {
     }
   }
 
-  private byRange(input: Extract<Selector, { line: number }>, issues: Diagnostic[]): State[] {
-    const { file, line, end } = input
+  // 文件选择显式要求全部运行时归属。仍须遵守挂载和转发的首跳限制，
+  // 不能只枚举本地声明，也不能把多个有意选定的声明解释为定位歧义。
+  private bySites(site: Exclude<Selector, { name: string }>, issues: Diagnostic[]): State[] {
+    const { file } = site
+    const whole = !('line' in site)
+    const input = whole ? { file, line: 1, end: this.g.file(file)!.lines } : site
+    const { line, end } = input
     const rows = this.g.range(file, line, end)
     const selected = new Set<State>()
     const covered = new Map<SymbolId, Location[]>()
@@ -185,6 +190,7 @@ class Locator {
         enclosing.add(s.id)
         continue
       }
+      if (whole && s.space === 'type') continue
       if (s.space === 'type')
         issues.push({ ...input, code: 'type-only', message: s.name + ' has no runtime binding' })
       selected.add(s.id)
@@ -201,14 +207,14 @@ class Locator {
     }
     for (const id of entries) this.addExport(id, input, selected, enclosing, issues)
     const known = rows.imports.length || entries.size || rows.sources.length
-    if (!known && !selected.size && !issues.length)
+    if (!whole && !known && !selected.size && !issues.length)
       issues.push({
         ...input,
         code: 'unknown-range',
         message: 'No matching declaration, write, binding, export or registration',
       })
     // 一个绑定或星号转发可以合法地通往多个页面。仅对区间涉及多个独立归属的情况提示。
-    if (selected.size > 1 && (!known || rows.symbols.length > 1))
+    if (!whole && selected.size > 1 && (!known || rows.symbols.length > 1))
       issues.push({
         ...input,
         code: 'multiple-owners',
@@ -251,7 +257,7 @@ class Locator {
       return { input, diagnostics, states: [] }
     }
     const states =
-      'name' in input ? this.byName(input, diagnostics) : this.byRange(input, diagnostics)
+      'name' in input ? this.byName(input, diagnostics) : this.bySites(input, diagnostics)
     return { input, states, diagnostics }
   }
 }

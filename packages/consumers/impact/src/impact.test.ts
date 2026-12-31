@@ -37,19 +37,25 @@ await test('Overlapping changes preserve candidates, member precision and proven
 })
 
 await test('Replays reject mismatched snapshots', () => {
+  const graph = consumerGraph()
+  const changes = {
+    schemaVersion: 5,
+    snapshotId: graph.meta.snapshotId,
+    base: 'base',
+    mergeBase: 'base',
+    head: 'head',
+    worktree: true,
+    sourceId: 'fixture',
+    selectors: [{ file: 'page.tsx', line: 1, end: 1 }],
+    diagnostics: [],
+  }
+  // A second mismatched field would let a missing identity check pass unnoticed.
+  assert.deepEqual(replay(graph, changes).pages, ['/demo'])
+  for (const wrong of [{ snapshotId: 'other' }, { head: 'other' }, { sourceId: 'other' }])
+    expectFailure('replay.mismatch', () => replay(graph, { ...changes, ...wrong }), /mismatch/)
   expectFailure(
     'replay.mismatch',
-    () =>
-      replay(consumerGraph(), {
-        schemaVersion: 4,
-        snapshotId: 'other',
-        base: 'base',
-        mergeBase: 'base',
-        head: 'head',
-        worktree: false,
-        selectors: [],
-        diagnostics: [],
-      }),
+    () => replay(graph, { ...changes, sourceId: undefined, worktree: false }),
     /mismatch/,
   )
 })

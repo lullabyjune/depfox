@@ -66,9 +66,9 @@ export const faults = [
   {
     id: 'impact.mount',
     entry: 'impact',
-    before: 'result: { files, symbols, pages, paths, widened,',
+    before: 'const result = { files, symbols, pages, paths, widened,',
     after:
-      'result: { files, symbols, pages, paths: paths.filter((p,i,ps)=>ps.findIndex(q=>q.root===p.root&&q.mount.data.path===p.mount.data.path)===i), widened,',
+      'const result = { files, symbols, pages, paths: paths.filter((p,i,ps)=>ps.findIndex(q=>q.root===p.root&&q.mount.data.path===p.mount.data.path)===i), widened,',
     contract: 'impact.explanations',
     witnesses: { 'positive-corpus': 'named-01 impact 1', graph: '1 single 1' },
   },

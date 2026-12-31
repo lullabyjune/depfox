@@ -39,11 +39,11 @@ export function commit(dir, label) {
 
 export function invoke(cwd, ...args) {
   const allow = []
-  if (args[0] === 'impact') {
+  if (args.includes('--snapshot')) {
     const files = [
       cli,
       join(dirname(cli), 'consumers/impact.js'),
-      ...args.filter((_, i) => ['--snapshot', '--changes'].includes(args[i - 1])),
+      ...args.filter((_, i) => args[i - 1] === '--snapshot'),
     ]
     allow.push('--permission', ...files.map((p) => '--allow-fs-read=' + p))
   }

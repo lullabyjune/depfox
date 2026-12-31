@@ -1,3 +1,4 @@
+import { isolatedReplay, semantic } from '../contracts/replay.mjs'
 import assert from 'node:assert/strict'
 import { cli, daily, read, reportRoot, fixture, invoke, git, commit } from './project.mjs'
 import { readFileSync, writeFileSync, mkdtempSync, cpSync, mkdirSync } from 'node:fs'
@@ -33,23 +34,13 @@ function edit(scenario) {
   const head = commit(copy, name)
   const snapshot = join(work, name + '.json')
   const changes = join(work, name + '.changes.json')
-  const build = invoke(work, 'build', '--root', copy, '--out', snapshot)
+  const build = invoke(work, 'snapshot', '--ref', 'HEAD', '--root', copy, '-o', snapshot)
   assert.equal(build.meta.revision, head)
-  const hit = invoke(
-    work,
-    'diff',
-    '--root',
-    copy,
-    '--base',
-    base,
-    '--snapshot',
-    snapshot,
-    '--out',
-    changes,
-  )
+  const hit = semantic(invoke(work, 'consume', 'impact', '--root', copy, '--base', base))
+  writeFileSync(changes, JSON.stringify(hit.changes))
   assert.deepEqual(hit.changes.selectors, [{ file: relative, line, end: line }])
   assert.equal(hit.changes.mergeBase, base)
-  const replay = invoke(work, 'impact', '--snapshot', snapshot, '--changes', changes)
+  const replay = isolatedReplay(cli, snapshot, changes)
   assert.deepEqual(replay, hit)
   const selected = report.offline.edits.find((r) => r.name === name)
   const assessment = assessAmount(hit, scenario)
@@ -74,7 +65,7 @@ function verify() {
   const model = audit(root, 'daily')
   report.source = model.stats
   const snapshot = join(work, 'graph.json')
-  const build = invoke(work, 'build', '--root', root, '--out', snapshot)
+  const build = invoke(work, 'snapshot', '--root', root, '-o', snapshot)
   const graph = JSON.parse(readFileSync(snapshot, 'utf8'))
   report.graph = distribution(graph)
   const { symbols, edges, total, reachable } = report.graph

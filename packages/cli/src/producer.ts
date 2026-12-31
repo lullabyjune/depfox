@@ -1,9 +1,15 @@
-import { writeFileSync } from 'node:fs'
-import { build } from '@depfox/engine'
-import { gitRevision, gitProvider, type GitInput } from '@depfox/provider-git'
+import { build, reactRoutes, type BuildPlugin } from '@depfox/engine'
+import { features } from '@depfox/plugin-feature'
+import { gitProvider, viewProvider, type SourcePlan, type GitInput } from '@depfox/provider-git'
+export {
+  planSource,
+  discoverGitRoot,
+  type SourcePlan,
+  type SourceOptions,
+} from '@depfox/provider-git'
 import { javascript } from '@depfox/language-javascript'
 import { history } from './history.ts'
-import type { GraphReader } from '@depfox/core'
+import { open, type GraphReader, type Changes } from '@depfox/core'
 import { provide } from './index.ts'
 
 /** Git 负责计算差异，语言适配器补充旧侧归属。输出中保留无法恢复的历史关系。 */
@@ -22,31 +28,37 @@ export function changesSince(root: string, graph: GraphReader, base?: string, he
   )
 }
 
-/** 仅在显式构图时加载。分开测量引擎和快照序列化、写盘的成本。 */
-export function produce(root: string, out: string, roots: string[] | undefined) {
-  const start = performance.now()
-  const { snapshot, parseMs, linkMs } = build(root, roots, gitRevision(root))
-  const built = performance.now()
-  const graphPeakKiB = process.resourceUsage().maxRSS
-  const json = JSON.stringify(snapshot)
-  writeFileSync(out, json, { flag: 'wx' })
-  const written = performance.now()
-  return {
-    out,
-    meta: snapshot.meta,
-    files: snapshot.files.length,
-    symbols: snapshot.symbols.length,
-    edges: snapshot.edges.length,
-    references: snapshot.references.length,
-    diagnostics: snapshot.diagnostics,
-    metrics: {
-      buildMs: built - start,
-      parseMs,
-      linkMs,
-      graphPeakKiB,
-      writeMs: written - built,
-      writePeakKiB: process.resourceUsage().maxRSS,
-      bytes: Buffer.byteLength(json),
-    },
-  }
+export type SourceResult = {
+  graph: GraphReader
+  changes?: Changes
+  parseMs: number
+  linkMs: number
+}
+
+/** Only the selected built-in plugins run. A config file is data and never an import path.
+ */
+export function executeSource(
+  plan: SourcePlan,
+  options: { features?: boolean | undefined; routes?: boolean | undefined } = {},
+): SourceResult {
+  const plugins: BuildPlugin[] = []
+  if (options.routes !== false) plugins.push(reactRoutes())
+  if (options.features) plugins.push(features())
+  const { snapshot, parseMs, linkMs } = build(plan.view, plan.scope, null, plugins)
+  const graph = open(snapshot)
+  const result: SourceResult = { graph, parseMs, linkMs }
+  if (!plan.comparison) return result
+  result.changes = provide(
+    graph,
+    [
+      {
+        id: 'git',
+        source: '@depfox/provider-git',
+        create: () => viewProvider(plan, history(javascript)),
+      },
+    ],
+    'git',
+    undefined,
+  )
+  return result
 }
