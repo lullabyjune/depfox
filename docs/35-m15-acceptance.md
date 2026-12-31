@@ -23,26 +23,32 @@ Windows，Node.js 22.22.3，Chrome 159，独立浏览器配置，移走源码后
 
 | 产物 | 字节 | 本机一次打开 |
 | --- | ---: | ---: |
-| Impact | 166,977 | 16.5 ms |
-| Explorer | 29,387,098 | 221.7 ms |
+| Impact | 166,977 | 18.4 ms |
+| Explorer | 29,387,098 | 231.8 ms |
 
-19,581 个声明中初始只显示 25 项，搜索 `refundPrincipal` 定位到 `packages/recovery/refund.ts:11`。搜索 18.0 ms，展开一层 11.4 ms，展开后 JS 堆 53,661,892 字节。未将单次耗时作为跨平台承诺。
+19,581 个声明中初始只显示 25 项，搜索 `refundPrincipal` 定位到 `packages/recovery/refund.ts:11`。搜索 18.1 ms，展开一层 12.0 ms，展开后 JS 堆 53,866,052 字节。未将单次耗时作为跨平台承诺。
 
 ## 本机验收和首次自举
 
 工作区和独立安装包按[同一套命令](34-m15-validation.md#执行和证据)验收并完成对账。54 项包内、127 项集成、193 项行为、1,876 格 ESM、2 项 RealWorld 和另列的 27 项 M1.5 用例通过。51,448 组固定观察与 32,737 组售后观察逐项一致，37 项基础故障、17 项售后变异和 4 项新增故障均在指定观察检出。退款、退货运费、合并修改分别命中 9、8、12 页，合并结果保留 17 条解释。RealWorld 注册页只命中 `/register` 并保留三条缺失导入。换成动态路径后没有将注册页算到 `/`。
 
-本机离线归档 `nightyang-depfox-0.1.0-alpha.4.tgz` 的 SHA-256 为 `c9b9cb6653b42d2112a845e998ac2e9f0e65b6e8b56fcccd69930171b10717f5`。60 个分发文件，包含 25 项依赖的许可信息。仅记录本机验收文件的摘要，其他构建须另行核对。
+本机离线归档 `nightyang-depfox-0.1.0-alpha.4.tgz` 的 SHA-256 为 `ef02845d6b41ed86d5b66ec4ebb7e07f4121d48ec04a6657d5508ea237c3c128`。60 个分发文件，包含 25 项依赖的许可信息。仅记录本机验收文件的摘要，其他构建须另行核对。
 
 归档通过后，用它对 DepFox 的 `packages` 源码进行[自举](34-m15-validation.md#自举与后续评审)。从 92 份文件核对 9 个功能的 12 个真实声明。以下快照 ID 为固定时间生成的临时 Git 历史中的前 12 位，完整值、提交和查询身份保存在每次运行的 `evidence.json`。
 
 | 改动 | 预期和实测功能 | 核对依据 | 快照 |
 | --- | --- | --- | --- |
-| `locate` | components、impact、refs | 三者均用共享定位器 | `c9bd59f43ec3` |
-| `walk` | impact、refs | refs 直接遍历，impact 经 collect 和 propagate，components 不遍历 | `b3f8e36befec` |
-| `explain` | impact | 仅 propagate 恢复解释，保留 impact 与 replay 两个声明 | `a4e3454a3cae` |
+| `locate` | components、impact、refs | 三者均用共享定位器 | `fb0e1042ded6` |
+| `walk` | impact、refs | refs 直接遍历，impact 经 collect 和 propagate，components 不遍历 | `dc9899187903` |
+| `explain` | impact | 仅 propagate 恢复解释，保留 impact 与 replay 两个声明 | `8787aad5c64d` |
 
 三个结果均明确为 `incomplete`。10 处动态导入未被静态连接，包括 CLI 按需加载 Consumer。另有 18 处跨范围请求来自包内测试对根目录测试辅助文件的引用。自举脚本直接检查动态导入诊断，未为 CLI 补造边。
+
+## Windows 短路径复验
+
+[首轮 CI](https://github.com/lullabyjune/depfox/actions/runs/52961996958) 的 Windows 临时目录使用 8.3 短路径。Git 返回展开后的长路径，导致 G01 根目录比较失败，X02 把合法的同仓目录误判为越界。在启用短文件名的本机磁盘上，修复前重现两项失败。修复后通过 Git 的相对回退路径恢复调用者写法，先核实根目录物理身份，再计算作用域，不跟随被查询的文件。
+
+短路径环境复验 27 项及浏览器交互。另在 G01 中通过目录别名进入子包，同时验证能访问兄弟包且拒绝仓库外路径。将修复前已在本机验收的归档和修复后的归档作用于相同提交，功能清单与三组自举的完整 JSON 逐字节一致。
 
 ## 已知边界
 

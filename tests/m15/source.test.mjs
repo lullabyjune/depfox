@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, writeFileSync, mkdirSync, readFileSync, renameSync } from 'node:fs'
+import {
+  mkdtempSync,
+  writeFileSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  symlinkSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, dirname, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -126,6 +133,21 @@ test('G01 G02 G05 G08 · committed view ignores checkout, uses tree manifests an
   save(root, manifest, '{')
   const original = state(root)
   assert.equal(discoverGitRoot(nested), root)
+  // Git resolves aliases even on machines without Windows short paths.
+  // The caller must still be able to address a sibling from the aliased cwd.
+  const alias = join(temp(), 'checkout')
+  symlinkSync(root, alias, 'junction')
+  const child = join(alias, 'packages/cart')
+  assert.equal(discoverGitRoot(child), alias)
+  const cli = join(dist, 'depfox.js')
+  const query = (...args) =>
+    execFileSync(
+      process.execPath,
+      [cli, 'consume', 'impact', '--base', 'master', '--scope', '.', '--scope', ...args],
+      { cwd: child, encoding: 'utf8', stdio: 'pipe' },
+    )
+  assert.deepEqual(JSON.parse(query('../pricing')).pages, ['/cart'])
+  assert.throws(() => query('../../../outside'), /outside project/i)
   const fromChild = result(discoverGitRoot(nested), branch)
   assert.deepEqual(fromChild.answer, clean.answer)
   assert.equal(planSource({ root, ref: head }).config, '{"features":true}')

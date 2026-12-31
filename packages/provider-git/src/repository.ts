@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process'
+import { realpathSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 // Read operations cannot consult hooks, fetch missing objects or rewrite the index.
@@ -31,8 +32,9 @@ export function git(root: string, ...args: string[]) {
   return Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString('utf8')
 }
 export function discoverGitRoot(cwd: string) {
+  let result: string
   try {
-    return resolve(git(cwd, 'rev-parse', '--show-toplevel').replace(/\r?\n$/, ''))
+    result = git(cwd, 'rev-parse', '--show-toplevel', '--show-cdup').replace(/\r?\n$/, '')
   } catch (error) {
     if (
       error instanceof Error &&
@@ -42,6 +44,15 @@ export function discoverGitRoot(cwd: string) {
       return undefined
     throw error
   }
+  // Git expands Windows 8.3 paths and resolves directory aliases. Relative
+  // selectors still start at the caller's spelling of cwd. Keep that spelling
+  // only for the same physical root, never by following a queried file.
+  const split = result.lastIndexOf('\n')
+  if (split < 0) throw new Error('Missing Git work tree location')
+  const root = resolve(result.slice(0, split).replace(/\r$/, ''))
+  const local = resolve(cwd, result.slice(split + 1))
+  if (root === local) return root
+  return realpathSync.native(root) === realpathSync.native(local) ? local : root
 }
 export function prefix(root: string) {
   return git(root, 'rev-parse', '--show-prefix').replace(/\/?\r?\n$/, '') || '.'
