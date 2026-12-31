@@ -23,7 +23,12 @@ DepFox 是面向多语言扩展的源码依赖分析引擎，首版从 JS、TS �
 
 ## Quick Start
 
-这里介绍的是 **M1.5 本地候选 0.1.0-alpha.4**，需要 Node.js 22.14+。npm 已发布的 [0.1.0-alpha.3](https://www.npmjs.com/package/@nightyang/depfox/v/0.1.0-alpha.3) 对应 M1 和 v4 快照。使用新版命令前，请从源码构建或[安装候选归档](packages/cli/README.md)，按[迁移说明](docs/usage.md)重新生成 v5 快照及变更数据。
+**M1.5 已发布 [0.1.0-alpha.4](https://www.npmjs.com/package/@nightyang/depfox/v/0.1.0-alpha.4)**，需要 Node.js 22.14+。在要分析的项目里显式安装 `alpha` 版本。从 alpha.3 升级时，按[迁移说明](docs/usage.md#从-alpha3-迁移)重新生成 v5 快照及变更数据。
+
+```sh
+npm install --save-dev @nightyang/depfox@alpha
+npx depfox doctor
+```
 
 在 DepFox 仓库根目录用 pnpm 11.25.0 运行完整演示。
 
@@ -82,7 +87,7 @@ flowchart LR
 
 ### 当前支持范围
 
-| 范围 | 内部 alpha 已覆盖 | 当前边界 |
+| 范围 | 公开 alpha 已覆盖 | 当前边界 |
 | --- | --- | --- |
 | 源码与模块 | JS、TS、JSX、TSX，ESM 绑定、别名、多层转发、workspace 包根入口 | 复杂条件入口、子路径和动态加载仍有限制 |
 | 业务入口 | React 静态路由、声明级 `@feat` 功能、组件直接渲染与间接影响 | 动态路径可能无法确认。静态可达不代表运行时一定触发 |

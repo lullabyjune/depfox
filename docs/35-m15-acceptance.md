@@ -1,8 +1,10 @@
-# M1.5 候选验收记录
+# M1.5 验收与 alpha.4 发布记录
 
 [放行标准及复现命令](34-m15-validation.md) · [使用与迁移](usage.md) · [当前状态](STATUS.md)
 
-版本为 `@nightyang/depfox@0.1.0-alpha.4`，尚未发布。npm 上的 alpha.3 不能读取 v5 快照。以下结果仅适用于本次候选，跨平台结论以状态页中同一提交的 CI 为准。
+2026-12-31，已将通过验收的同一份归档以公开权限和 `alpha` 标签发布为 [@nightyang/depfox@0.1.0-alpha.4](https://www.npmjs.com/package/@nightyang/depfox/v/0.1.0-alpha.4)。发布前 `alpha` 和 `latest` 均指向 alpha.3，发布后仅 `alpha` 更新为 alpha.4。alpha.3 不能读取 v5 快照。
+
+从公共 registry 重新下载的归档 SHA-256 与下文验收摘要一致。新缓存、空目录安装 `@nightyang/depfox@alpha` 后，CLI 返回 `0.1.0-alpha.4`，逐文件核验、README 示例、严格 TypeScript 编译、SDK 及离线重放均通过。归档内的 README 和变更日志保留了验收时的候选措辞，在线安装见[用法](usage.md)。
 
 2026-12-31，代码提交 [395e4b8](https://github.com/lullabyjune/depfox/commit/395e4b8545b4d20961047500c382072264bd60b5) 在 [Windows](https://github.com/lullabyjune/depfox/actions/runs/52965275329/job/163987732954) 和 [Ubuntu](https://github.com/lullabyjune/depfox/actions/runs/52965275329/job/163987733116) 均通过锁定安装、工作区全量检查、真实工程、断网浏览器、离线安装、SDK 和逐项对账。两台机器生成的归档 SHA-256 均与本机相同。
 

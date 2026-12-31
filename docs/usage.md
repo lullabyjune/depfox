@@ -2,7 +2,7 @@
 
 [返回首页](../README.md) · [电商演示](../samples/showcase/commerce/) · [M1.5 方案](33-m15-runtime.md) · [alpha.3 发布记录](32-m1-v4-acceptance.md)
 
-本页对应 **0.1.0-alpha.4 本地候选**，需要 Node.js 22.14+。可以在仓库构建，也可以把候选归档放进新目录，运行 `npm install --save-dev ./nightyang-depfox-0.1.0-alpha.4.tgz`。下文的 `npx depfox` 指安装后的候选。npm 已发布的 `@nightyang/depfox@0.1.0-alpha.3` 使用旧命令和 v4 格式。
+本页对应 [0.1.0-alpha.4](https://www.npmjs.com/package/@nightyang/depfox/v/0.1.0-alpha.4)，需要 Node.js 22.14+。执行 `npm install --save-dev @nightyang/depfox@alpha`，或用 `npm install --save-dev --save-exact @nightyang/depfox@0.1.0-alpha.4` 固定版本。alpha.3 使用旧命令和 v4 格式，升级时需重建快照与变更数据。
 
 ## 从订单页开始
 

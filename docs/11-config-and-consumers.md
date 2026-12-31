@@ -1,6 +1,6 @@
 # 配置归属、共享分析产物与消费接口
 
-> 本节描述 M1.5 的本地候选。多级配置、Target 和按包继承等原始方案保留在后面的设计讨论。实际用法以 [CLI 和 Node API](usage.md) 与[安装版类型样例](../samples/installed-sdk/)为准。
+> 本节描述 M1.5 的公开预览版 alpha.4。多级配置、Target 和按包继承等原始方案保留在后面的设计讨论。实际用法以 [CLI 和 Node API](usage.md) 与[安装版类型样例](../samples/installed-sdk/)为准。
 
 ## M1.5 的配置边界
 
