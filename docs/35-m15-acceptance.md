@@ -4,6 +4,8 @@
 
 版本为 `@nightyang/depfox@0.1.0-alpha.4`，尚未发布。npm 上的 alpha.3 不能读取 v5 快照。以下结果仅适用于本次候选，跨平台结论以状态页中同一提交的 CI 为准。
 
+2026-12-31，代码提交 [395e4b8](https://github.com/lullabyjune/depfox/commit/395e4b8545b4d20961047500c382072264bd60b5) 在 [Windows](https://github.com/lullabyjune/depfox/actions/runs/52965275329/job/163987732954) 和 [Ubuntu](https://github.com/lullabyjune/depfox/actions/runs/52965275329/job/163987733116) 均通过锁定安装、工作区全量检查、真实工程、断网浏览器、离线安装、SDK 和逐项对账。两台机器生成的归档 SHA-256 均与本机相同。
+
 ## 业务结果怎样核对
 
 - 在 Windows 交互终端用空目录安装的 CLI 查询 `samples/react-orders/src/ui/Button.tsx` 第 2 行。默认文本只展示 `/order`，代表链为 `Button → InternalButton → OrderPage`，挂载在 `src/routes.tsx:4`。管道输出 JSON，启用 metrics 后仍可直接解析。
@@ -32,7 +34,7 @@ Windows，Node.js 22.22.3，Chrome 159，独立浏览器配置，移走源码后
 
 工作区和独立安装包按[同一套命令](34-m15-validation.md#执行和证据)验收并完成对账。54 项包内、127 项集成、193 项行为、1,876 格 ESM、2 项 RealWorld 和另列的 27 项 M1.5 用例通过。51,448 组固定观察与 32,737 组售后观察逐项一致，37 项基础故障、17 项售后变异和 4 项新增故障均在指定观察检出。退款、退货运费、合并修改分别命中 9、8、12 页，合并结果保留 17 条解释。RealWorld 注册页只命中 `/register` 并保留三条缺失导入。换成动态路径后没有将注册页算到 `/`。
 
-本机离线归档 `nightyang-depfox-0.1.0-alpha.4.tgz` 的 SHA-256 为 `ef02845d6b41ed86d5b66ec4ebb7e07f4121d48ec04a6657d5508ea237c3c128`。60 个分发文件，包含 25 项依赖的许可信息。仅记录本机验收文件的摘要，其他构建须另行核对。
+离线归档 `nightyang-depfox-0.1.0-alpha.4.tgz` 的 SHA-256 为 `ef02845d6b41ed86d5b66ec4ebb7e07f4121d48ec04a6657d5508ea237c3c128`。60 个分发文件，包含 25 项依赖的许可信息。其他构建须另行核对。
 
 归档通过后，用它对 DepFox 的 `packages` 源码进行[自举](34-m15-validation.md#自举与后续评审)。从 92 份文件核对 9 个功能的 12 个真实声明。以下快照 ID 为固定时间生成的临时 Git 历史中的前 12 位，完整值、提交和查询身份保存在每次运行的 `evidence.json`。
 
@@ -43,6 +45,8 @@ Windows，Node.js 22.22.3，Chrome 159，独立浏览器配置，移走源码后
 | `explain` | impact | 仅 propagate 恢复解释，保留 impact 与 replay 两个声明 | `8787aad5c64d` |
 
 三个结果均明确为 `incomplete`。10 处动态导入未被静态连接，包括 CLI 按需加载 Consumer。另有 18 处跨范围请求来自包内测试对根目录测试辅助文件的引用。自举脚本直接检查动态导入诊断，未为 CLI 补造边。
+
+另用修复前后两份本机归档分析真实提交范围 `c1ae423` 到 `395e4b8`，限制在 `packages`。完整 JSON 一致。快照 `71cba4f0c8f3` 有 156 个变更起点，命中 9 个功能、137 条功能路径。真实分支还涉及删除、未支持文件及范围外修改，结论为 `incomplete`，不能据此裁剪回归。
 
 ## Windows 短路径复验
 
