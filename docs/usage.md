@@ -2,7 +2,7 @@
 
 [返回首页](../README.md) · [电商演示](../samples/showcase/commerce/) · [M1.5 方案](33-m15-runtime.md) · [alpha.3 发布记录](32-m1-v4-acceptance.md)
 
-本页对应 [0.1.0-alpha.4](https://www.npmjs.com/package/@nightyang/depfox/v/0.1.0-alpha.4)，需要 Node.js 22.14+。执行 `npm install --save-dev @nightyang/depfox@alpha`，或用 `npm install --save-dev --save-exact @nightyang/depfox@0.1.0-alpha.4` 固定版本。alpha.3 使用旧命令和 v4 格式，升级时需重建快照与变更数据。
+需要 Node.js 22.14+。在项目根目录执行 `npm install --save-dev @nightyang/depfox@latest`。已有旧版快照的项目请参考[迁移说明](#从-alpha3-迁移)。
 
 ## 从订单页开始
 
@@ -87,7 +87,7 @@ export function submitOrder(amount: number) {
 - `@feat <key> <name>` 两项必填。key 使用字母、数字、下划线和连字符，可用点分段，每段首字符不能是连字符。名称可含中文和空格。
 - 同一功能可以标在多个声明上。结果按 key 汇总，每处声明保留自己的名称、位置和可达证据。同名标签不会在两个声明间创建依赖。
 - 无法绑定、缺字段、同一声明同一 key 名称冲突都有诊断。只改标签可在 `changes.metadata` 查看前后值。混合编辑保留标签记录，按实际实现变化分析业务影响。
-- 查询已有快照不会补跑插件。变更构图配置后重新生成快照。[完整可运行的购物车示例](../packages/cli/README.md)包含命中与排除对照。
+- 查询已有快照不会补跑插件。变更构图配置后重新生成快照。展开[快速开始](../README.md#quick-start)中的购物车示例，可同时验证命中与排除。
 
 ## 输出和证据
 
@@ -98,6 +98,18 @@ npx depfox consume impact --snapshot orders.json --file src/ui/Button.tsx --symb
 ```
 
 一条命令执行一次查询。`impact.html` 解释此次影响，`graph.html` 在完整图里展示同一查询，`result.json` 供自动化处理，`result.txt` 便于快速查阅。`impact` 和 `graph` 支持 HTML。`--graph-out` 只适用于 Impact。文件路径、声明名、业务标签和使用关系可能敏感，共享前检查报告和快照的接收范围。
+
+### 在影响图中追踪一条改动
+
+打开 `impact.html`。首屏展示本次变更的起点、功能与全部候选页面。没有已确认的业务终点时，报告直接说明查询状态、未命中的输入与诊断。新画布随本仓库构建提供，已发布的 alpha.4 仍使用原版报告。
+
+1. 选择功能和页面，只保留从起点经过该功能到达该挂载的链路。相同名称由文件和行号辅助区分，同一行时再显示声明名或序号。无业务名的页面用路径表示。命中对象会持续高亮。
+2. 点普通节点或直接连线聚焦经过它的链路，再点一次退出。搜索只在当前筛选范围内定位。拖动画布平移，滚轮缩放，「适配全图」恢复全景。
+3. 悬停节点或直接连线看摘要，点浮层里的「查看详情」核对证据。也可以先聚焦，再点画布上的「查看详情」或节点旁的 ⓘ。用键盘选中节点或连线后按 `I` 可直接查看。面板中的对象有蓝色标记。可以聚焦一个功能，同时查看另一个节点，关闭面板后仍保留原来的聚焦。
+4. 节点详情列出当前筛选下的直接上下游，以及本次查询在该文件中命中的导入、别名和导出。长列表支持搜索。要知道某一步用了哪个名字，打开连线详情查看具体引用，同一行的多次使用分别保留。
+5. 虚线表示省略或汇总。点加号或可展开的虚线，在原图插入中间声明。粉色回边表示循环，橙色感叹号表示该段含保守传播。点淡色区域的「收起」撤销该层及其子层，其他分支仍在。
+
+有未到达功能或页面的输入、标注变化或需要单独说明的诊断时，画布上方会出现相应入口。需要查看整份快照的依赖时，单独打开 `--graph-out` 生成的 `graph.html`。
 
 | 结果 | 如何判断 |
 | --- | --- |
@@ -130,6 +142,19 @@ console.log(components(reader, '/order').direct)
 console.log(renderImpactText(impact(reader, change)))
 console.log(graph(reader, change[0]).focus)
 ```
+
+需要生成带交互图的 HTML 时，用 `impactForReport` 代替上面的 `impact`。它复用同一次遍历，把展开所需的有效转换和引用编号交给渲染器。普通 `impact` 和 `replay` 结果可以展示已有代表路径和诊断。仅凭代表路径无法还原完整分支。
+
+```js
+import { writeFileSync } from 'node:fs'
+import { impactForReport } from '@nightyang/depfox/consumers/impact'
+import { renderImpactHtml } from '@nightyang/depfox/renderers'
+
+const hit = impactForReport(reader, { selectors: change })
+writeFileSync('impact.html', renderImpactHtml(hit, graph(reader)), { flag: 'wx' })
+```
+
+重放 Git 变更时使用 `impactForReport(reader, { changes })`。渲染时的图和查询必须来自同一份快照。
 
 `@nightyang/depfox/runtime` 的 `runQuery(argv, cwd)` 接受去掉可执行文件名的 CLI 参数。帮助和列表返回字符串，其余调用返回含 `graph`、`result`、`metrics` 等字段的任务，文件写入由调用方决定。见[严格 TypeScript 示例](../samples/installed-sdk/runtime.mts)和[业务 Consumer 接入](11-config-and-consumers.md)。
 

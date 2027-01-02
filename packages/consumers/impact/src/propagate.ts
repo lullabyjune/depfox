@@ -8,6 +8,7 @@ import {
   type KnownMount,
 } from '@depfox/query'
 import { activeTargets, featuresAt, type Feature } from './features.ts'
+import type { Trace } from './trace.ts'
 
 type Evidence = {
   incoming: Transition[]
@@ -39,7 +40,7 @@ function trace(g: GraphReader, root: State, next: Map<State, Transition>, record
 
 // 正向遍历只存有效入边。即便汇合点已经展开，晚到的边也必须保留，
 // 否则第二个起点会失去共享下游的页面和诊断。
-function collect(g: GraphReader, roots: Set<State>) {
+function collect(g: GraphReader, roots: Set<State>, trace?: Trace) {
   const records = new Map<State, Evidence>()
   const targets = activeTargets(g)
   function record(s: State) {
@@ -47,6 +48,7 @@ function collect(g: GraphReader, roots: Set<State>) {
     return records.get(s)!
   }
   const { stats } = walk(g, roots, {
+    ...(trace && { matched: trace.matched }),
     step(t) {
       record(t.to).incoming.push(t)
     },
@@ -74,6 +76,7 @@ function collect(g: GraphReader, roots: Set<State>) {
           },
         )
       }
+      trace?.targets(state, row.mounts, row.features)
     },
   })
   return { records, stats, targets }
@@ -115,8 +118,9 @@ export function propagate(
   g: GraphReader,
   roots: Set<State>,
   measure?: (stage: 'walk' | 'explain') => void,
+  trace?: Trace,
 ) {
-  const { records, stats, targets } = collect(g, roots)
+  const { records, stats, targets } = collect(g, roots, trace)
   measure?.('walk')
   const outcomes = explain(g, records, roots)
   measure?.('explain')

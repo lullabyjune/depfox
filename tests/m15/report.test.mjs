@@ -35,6 +35,16 @@ test('H01 · one real query preserves all origins, diagnostics, mounts and refer
   const complete = embedded(files['graph.html'])
   for (const data of [local, complete]) {
     assert.deepEqual(data.impact, result)
+    assert(!('propagation' in result))
+    const { edges, symbols, mounts } = data.propagation
+    const name = (i) => data.graph.symbols.find((s) => s.id === symbols[i]).name
+    const calls = edges.filter(([a, b]) => name(a) === 'tax' && name(b) === 'submit')
+    assert.equal(calls.length, 1)
+    assert.equal(new Set(calls[0].slice(2)).size, 2)
+    assert.deepEqual(mounts.map(([k, m]) => [name(k), m.line]).sort(), [
+      ['Cart', 3],
+      ['Review', 4],
+    ])
     assert.equal(data.graph.snapshotId, result.snapshotId)
     for (const { path } of [...result.paths, ...result.featurePaths]) {
       for (const { symbol, via } of path) {

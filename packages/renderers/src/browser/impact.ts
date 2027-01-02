@@ -1,4 +1,4 @@
-import type { ReadDiagnostic, ReferenceId, SymbolId } from '@depfox/core'
+import type { ReadDiagnostic } from '@depfox/core'
 import {
   factOf,
   inputFiles,
@@ -6,288 +6,134 @@ import {
   selector,
   targetOf,
   type ImpactResult,
-  type Origin,
   type Trail,
 } from '../model.ts'
-import {
-  box,
-  button,
-  card,
-  chip,
-  el,
-  factCard,
-  fold,
-  mono,
-  note,
-  pages,
-  path,
-  search,
-  select,
-  summary,
-  title,
-  warning,
-} from './dom.ts'
+import { box, chip, el, fold, mono, note, pages, path, title, warning } from './dom.ts'
+import type { Catalog } from './catalog.ts'
+import { impactReference } from './inspector.ts'
 
-type Jump = (symbol: SymbolId, ref?: ReferenceId, trail?: Trail) => void
-type Entry = { tab: string; label: string; hint: string; status: string; open: () => HTMLElement }
-
-function trace(trail: Trail, jump: Jump) {
-  const steps = box('steps')
+// 代表路径只说明对应起点到挂载的一个例子。画布的分支和循环来自实际传播记录。
+export function pathExample(trail: Trail, catalog: Catalog) {
+  const steps = box('trail-steps')
   for (const { symbol, via } of trail.path) {
-    const step = box('step')
-    if (via) {
-      const inspect = button('引用 #' + via.id, () => jump(symbol.id, via.id, trail), 'link')
-      step.append(box('via', chip(via.usage), mono(via.local), inspect), path(location(via)))
-      if (via.binding)
-        step.append(
-          note(
-            '导入 ' +
-              via.binding.imported +
-              ' → ' +
-              via.binding.local +
-              ' · ' +
-              location(via.binding),
-          ),
-        )
-    }
-    const inspect = button('在图中查看 →', () => jump(symbol.id, undefined, trail), 'link')
-    step.append(
-      box('node', el('strong', '', symbol.name), chip(symbol.kind), inspect),
-      path(location(symbol)),
-    )
-    steps.append(step)
+    if (via) steps.append(fold(via.local + ' · ' + location(via), impactReference(catalog, via.id)))
+    steps.append(box('trail-step', el('strong', '', symbol.name), path(location(symbol))))
   }
-  const fact = factOf(trail)
-  if (fact.evidence !== undefined) {
-    steps.append(
-      button('挂载引用 #' + fact.evidence, () => jump(fact.symbol, fact.evidence, trail), 'link'),
-    )
-  }
-  return box(
-    'detail',
-    title(targetOf(trail)),
-    note('代表路径 · 由改动指向使用者，可能存在其他路径'),
-    steps,
-    factCard(fact),
-  )
+  return steps
 }
 
-function originEntries(o: Origin, r: ImpactResult) {
-  return [...o.featurePathIds.map((i) => r.featurePaths[i]!), ...o.pathIds.map((i) => r.paths[i]!)]
-}
-
-function byOrigin(o: Origin, r: ImpactResult, jump: Jump) {
-  const panel = box('detail', title(selector(o.input)), chip(o.status, o.status))
-  const trails = originEntries(o, r)
-  for (const id of o.ids) {
-    const symbol = r.symbols.find((s) => s.id === id)
-    if (symbol) panel.append(button(symbol.name + ' · ' + location(symbol), () => jump(id), 'link'))
-  }
-  if (!trails.length) panel.append(note('此起点没有已确认的功能或页面。请结合分析范围与诊断核对。'))
-  if (o.diagnostics.length) panel.append(pages(o.diagnostics, warning))
-  if (trails.length)
-    panel.append(
-      pages(
-        trails,
-        (item, i) =>
-          fold(targetOf(item) + ' · ' + location(factOf(item)), trace(item, jump), i === 0),
-        6,
-      ),
-    )
-  return panel
-}
-
-function endpoints(o: Origin, r: ImpactResult, index: number, jump: Jump): Entry[] {
-  const from = '起点 ' + (index + 1) + ' · ' + selector(o.input)
-  const rows = originEntries(o, r).map((trail): Entry => ({
-    tab: 'feature' in trail ? '功能' : '页面',
-    label: targetOf(trail),
-    hint: from + ' · ' + location(factOf(trail)),
-    status: o.status,
-    open: () => box('result', note(from), trace(trail, jump), ...o.diagnostics.map(warning)),
-  }))
-  rows.push({
-    tab: '起点',
-    label: from,
-    hint: [...o.features, ...o.pages].join(' · ') || o.status,
-    status: o.status,
-    open: () => byOrigin(o, r, jump),
-  })
-  return rows
-}
-
-function gaps(r: ImpactResult): Entry[] {
-  const rows: Entry[] = []
-  const known = new Set<string>()
-  function add(items: readonly ReadDiagnostic[], scope: string, status = 'incomplete') {
-    for (const d of items) {
-      known.add(JSON.stringify(d))
-      rows.push({
-        tab: '诊断',
-        label: d.code,
-        hint: scope + ' · ' + location(d),
-        status,
-        open: () => box('detail', title(scope), warning(d)),
-      })
-    }
-  }
-  add(r.graphDiagnostics, '全图')
-  for (const [i, o] of r.origins.entries())
-    add(o.diagnostics, '起点 ' + (i + 1) + ' · ' + selector(o.input), o.status)
-  add(r.changes?.diagnostics ?? [], '变化来源')
-  // SDK callers can also supply diagnostics without a Changes artifact.
-  add(
-    r.diagnostics.filter((d) => !known.has(JSON.stringify(d))),
-    '查询',
-  )
-  return rows
-}
-
-function metadata(r: ImpactResult): Entry[] {
-  return (r.changes?.metadata ?? []).map((m) => ({
-    tab: '标注',
-    label: m.file,
-    hint: m.only ? '仅功能标注' : '功能标注与源码混合变化',
-    status: r.status,
-    open: () =>
-      box(
-        'detail',
-        title(m.file),
-        note('标注变化独立记录，不能据此判断运行行为已改变。'),
-        ...m.before.map((t) =>
-          box(
-            'record',
-            chip('移除'),
-            mono(t.key + ' · ' + t.name),
-            note(t.declaration + ' · ' + m.file + ':' + t.line),
-          ),
-        ),
-        ...m.after.map((t) =>
-          box(
-            'record',
-            chip('新增', 'matched'),
-            mono(t.key + ' · ' + t.name),
-            note(t.declaration + ' · ' + m.file + ':' + t.line),
-          ),
-        ),
-      ),
-  }))
-}
-
-function overview(r: ImpactResult) {
+export function queryInfo(r: ImpactResult) {
   const inputs = inputFiles(r)
-  const scope = r.scope.roots.join(', ')
-  const target = r.source.kind === 'workspace' ? '当前工作区' : r.source.head?.slice(0, 10)
-  const range = r.changes ? r.changes.mergeBase.slice(0, 10) + ' → ' + target : '选择器 · ' + target
-  const label =
-    range +
-    ' · 范围 ' +
-    scope +
-    ' · ' +
-    inputs.length +
-    ' 个输入文件 · ' +
-    r.symbols.length +
-    ' 个受影响声明'
-  const body = box('records', note('输入文件'), pages(inputs, path))
-  if (r.files.length) body.append(note('涉及文件'), pages(r.files, path))
-  if (r.changes?.history?.length)
-    body.append(
-      note('旧侧位置'),
-      pages(r.changes.history, (h) =>
-        box('record', mono(h.name), path(location(h)), note(h.reason)),
+  const files = box('source-files', fold(inputs.length + ' 个输入文件', pages(inputs, path)))
+  if (r.files.length) files.append(fold(r.files.length + ' 个涉及文件', pages(r.files, path)))
+  const history = r.changes?.history
+  if (history?.length)
+    files.append(
+      fold(
+        '旧侧位置',
+        pages(history, (h) => box('record', mono(h.name), path(location(h)), note(h.reason))),
       ),
     )
-  return fold(label, body)
+  return files
 }
 
-export class Impact {
-  readonly root = box('impact')
-  private readonly list = box('list')
-  private readonly detail = box('panel')
-  private readonly tabs = box('tabs')
-  private readonly rows: Entry[]
-  private tab: string
-  private filter = ''
-  private query = ''
-  constructor(r: ImpactResult, jump: Jump) {
-    this.rows = [
-      ...r.origins.flatMap((o, i) => endpoints(o, r, i, jump)),
-      ...metadata(r),
-      ...gaps(r),
-    ]
-    const options = ['功能', '页面', '起点', '标注', '诊断']
-    this.tab = options.find((t) => this.rows.some((e) => e.tab === t)) ?? '起点'
-    for (const tab of options) {
-      const count = this.rows.filter((e) => e.tab === tab).length
-      if (!count && tab === '标注') continue
-      const b = button(
-        tab + ' ' + count,
-        () => {
-          this.tab = tab
-          this.display()
-        },
-        'choice',
-      )
-      b.dataset.tab = tab
-      this.tabs.append(b)
+// 仅无法附着于某条传播边的诊断需要提示。缺失终点的起点也不能因筛选消失。
+function collectIssues(r: ImpactResult) {
+  const issues = new Map<string, { item: ReadDiagnostic; sources: Set<string> }>()
+  function add(rows: readonly ReadDiagnostic[], source: string) {
+    for (const item of rows) {
+      if (item.code === 'member-widened' && (r.paths.length || r.featurePaths.length)) continue
+      const key = JSON.stringify(item)
+      const issue = issues.get(key) ?? { item, sources: new Set<string>() }
+      if (source || !issue.sources.size) issue.sources.add(source || '本次查询')
+      issues.set(key, issue)
     }
-    const metrics = summary([
-      ['改动起点', r.origins.length],
-      ['功能', r.features.length],
-      ['候选页面', r.pages.length],
-      ['涉及文件', r.files.length],
-      ['诊断', r.diagnostics.length],
-    ])
-    const field = search('搜索功能、页面、起点或诊断', (v) => {
-      this.query = v
-      this.display()
-    })
-    const filter = select('全部状态', ['matched', 'incomplete', 'zero', 'out-of-scope'], (v) => {
-      this.filter = v
-      this.display()
-    })
-    const pane = box('pane', this.tabs, box('filters', field, filter), this.list)
-    const active = [r.targets.features ? '功能' : '', r.targets.pages ? '页面' : ''].filter(Boolean)
-    this.root.append(
-      metrics,
-      overview(r),
-      note(
-        '静态候选 · 启用目标 ' +
-          (active.join(' / ') || '无') +
-          '。下方按起点和实际声明或挂载分别列出证据。',
+  }
+  add(r.graphDiagnostics, '构图')
+  for (const origin of r.origins) add(origin.diagnostics, selector(origin.input))
+  add(r.changes?.diagnostics ?? [], '变更来源')
+  add(r.diagnostics, '')
+  return issues
+}
+
+function noticeLabel(issues: number, missing: number, changes: number) {
+  if (issues) return '分析提示 · ' + issues
+  if (missing) return '未到达功能或页面 · ' + missing
+  return '标注变化 · ' + changes
+}
+
+export function exceptions(r: ImpactResult) {
+  const missing = r.origins.filter((o) => !o.pathIds.length && !o.featurePathIds.length)
+  const changes = r.changes?.metadata ?? []
+  const issues = collectIssues(r)
+  const label = noticeLabel(issues.size, missing.length, changes.length)
+  const body = box('exception-list')
+  if (missing.length)
+    body.append(
+      title('未到达功能或页面'),
+      pages(missing, (o) =>
+        box(
+          'record',
+          chip(o.status, o.status),
+          mono(selector(o.input)),
+          note(o.status === 'out-of-scope' ? '起点不在分析范围内' : '未发现已确认的业务终点'),
+        ),
       ),
-      box('split', pane, this.detail),
     )
-    this.display()
-  }
-  private display() {
-    for (const node of this.tabs.querySelectorAll('button'))
-      node.setAttribute('aria-pressed', String(this.tab === node.dataset.tab))
-    const rows = this.rows.filter(
-      (e) =>
-        e.tab === this.tab &&
-        (!this.filter || e.status === this.filter) &&
-        (e.label + ' ' + e.hint).toLowerCase().includes(this.query),
+  if (changes.length)
+    body.append(
+      title('标注变化'),
+      pages(changes, (m) => {
+        const section = box(
+          'record',
+          path(m.file),
+          note(m.only ? '仅功能标注变化' : '功能标注与源码混合变化'),
+        )
+        for (const [action, rows] of [
+          ['移除', m.before],
+          ['新增', m.after],
+        ] as const)
+          for (const t of rows)
+            section.append(
+              box(
+                'change',
+                chip(action),
+                mono(t.key + ' · ' + t.name),
+                path(t.declaration + ' · L' + t.line),
+              ),
+            )
+        return section
+      }),
     )
-    const show = (entry: Entry) => this.detail.replaceChildren(entry.open())
-    const content = pages(rows, (e, i) => {
-      const b = card(
-        e.label,
-        e.hint,
-        () => {
-          for (const other of this.list.querySelectorAll('.card'))
-            other.setAttribute('aria-pressed', 'false')
-          b.setAttribute('aria-pressed', 'true')
-          show(e)
-        },
-        i === 0,
-      )
-      b.append(chip(e.status, e.status))
-      return b
-    })
-    this.list.replaceChildren(content)
-    const first = rows[0]
-    if (first) return show(first)
-    this.detail.replaceChildren(note('当前分类和筛选条件下没有记录。'))
+  if (issues.size)
+    body.append(
+      title('诊断'),
+      pages([...issues.values()], ({ item, sources }) =>
+        box('issue', note([...sources].join('、')), warning(item)),
+      ),
+    )
+  return { label, body, count: issues.size + missing.length + changes.length }
+}
+
+// 没有业务终点或 SDK 只提供了旧式代表路径时，不从全图关系推测一张影响图。
+export function summaryOnly(r: ImpactResult, catalog: Catalog) {
+  const rows = [...r.paths, ...r.featurePaths]
+  const result = box('workspace summary-only', chip(r.status, r.status))
+  if (rows.length) {
+    result.append(
+      title('代表路径'),
+      pages(rows, (t) => fold(targetOf(t) + ' · ' + location(factOf(t)), pathExample(t, catalog))),
+    )
   }
+  if (!rows.length) {
+    let message = '没有命中已确认的功能或页面'
+    if (!r.targets.features && !r.targets.pages) message = '当前快照未启用功能或页面分析'
+    if (r.status === 'incomplete') message = '现有证据不足以确认受影响的功能或页面'
+    if (r.status === 'out-of-scope') message = '起点不在分析范围内'
+    if (r.changes?.metadata?.length && !r.origins.length)
+      message = '仅有标注变化，未发现运行逻辑变更'
+    result.append(title(message))
+  }
+  result.append(exceptions(r).body)
+  return result
 }

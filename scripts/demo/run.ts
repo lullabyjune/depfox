@@ -1,5 +1,5 @@
 import { writeFileSync } from 'node:fs'
-import { analyzeCommerce, describeImpact, location } from './commerce.ts'
+import { analyzeCommerce, describeImpact, location, writeDemoReports } from './commerce.ts'
 import { render } from './render.ts'
 
 const demo = analyzeCommerce()
@@ -28,7 +28,16 @@ for (const site of checkout.direct) {
   console.log(`  <${site.local} />  →  ${site.component?.name}  ${location(site)}`)
 }
 
-if (process.argv.includes('--render')) {
-  writeFileSync('docs/commerce.svg', render(demo))
-  console.log('\n已生成 docs/commerce.svg')
+function writeOutput() {
+  if (process.argv.includes('--render')) {
+    writeFileSync('docs/commerce.svg', render(demo))
+    console.log('\n已生成 docs/commerce.svg')
+    return
+  }
+  const reports = writeDemoReports(demo.snapshot)
+  console.log('\n在浏览器打开影响报告，展开 /promotion，查看 DiscountPreview 的调用。')
+  console.log('影响报告', reports.impact)
+  console.log('完整依赖图', reports.graph)
 }
+
+writeOutput()

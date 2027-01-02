@@ -6,6 +6,7 @@ import { registrations, type Registration } from './registrations.ts'
 export type Transition = { from: State; to: State; evidence: ReferenceId }
 interface Observer {
   step?(event: Transition): void
+  matched?(from: State, to: State, references: ReferenceId[]): void
   visit?(state: State, registrations: Registration[], issues: Diagnostic[]): void
 }
 
@@ -41,11 +42,14 @@ export function walk(g: GraphReader, roots: Set<State>, observer: Observer = {})
     const stops = new Set(entries.flatMap((m) => [m.evidence, ...(m.fact.related ?? [])]))
     for (const edge of g.outbound(id)) {
       stats.edges++
+      // 代表路径只需一项证据。仅绘图时收集这一跳通过出口和挂载检查的全部引用。
+      const matches: ReferenceId[] | undefined = observer.matched ? [] : undefined
       let evidence: ReferenceId | undefined
       let to: State = edge.to
       for (const rule of edge.rules) {
         stats.rules++
         if (!accepts(state, rule.evidence) || stops.has(rule.evidence)) continue
+        matches?.push(rule.evidence)
         // A normal use reaches every consumer. A use inside a later
         // reassignment may reach only live bindings on this same edge.
         if (evidence === undefined || typeof to !== 'number') {
@@ -62,6 +66,7 @@ export function walk(g: GraphReader, roots: Set<State>, observer: Observer = {})
       }
       if (evidence === undefined) continue
       observer.step?.({ from: state, to, evidence })
+      if (matches) observer.matched?.(state, to, matches)
       states.add(to)
     }
     observer.visit?.(state, entries, issues)

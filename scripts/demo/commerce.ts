@@ -66,6 +66,35 @@ export function analyzeCommerce(cli = resolve('packages/cli/dist/depfox.js')) {
   }
 }
 
+// 快速开始和首页动图共用同一条 CLI 查询。每次演示有独立的快照目录，重复运行不会覆盖旧报告。
+export function writeDemoReports(snapshot: string, cli = resolve('packages/cli/dist/depfox.js')) {
+  const dir = dirname(snapshot)
+  const impact = join(dir, 'impact.html')
+  const graph = join(dir, 'graph.html')
+  execFileSync(
+    process.execPath,
+    [
+      cli,
+      'consume',
+      'impact',
+      '--snapshot',
+      snapshot,
+      '--file',
+      rates,
+      '--line',
+      '2',
+      '--format',
+      'html',
+      '-o',
+      impact,
+      '--graph-out',
+      graph,
+    ],
+    { cwd: dir },
+  )
+  return { impact, graph }
+}
+
 export function location(site: { file: string; line: number }) {
   return `${site.file}:${site.line}`
 }

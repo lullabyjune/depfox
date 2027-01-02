@@ -1,6 +1,6 @@
 import { runQuery, type Execution } from '@nightyang/depfox/runtime'
 import { graph, type GraphProjection } from '@nightyang/depfox/consumers/graph'
-import { impact } from '@nightyang/depfox/consumers/impact'
+import { impactForReport } from '@nightyang/depfox/consumers/impact'
 import {
   renderGraphHtml,
   renderGraphText,
@@ -39,15 +39,16 @@ async function offlineTask(): Promise<Execution> {
 
 const { graph: reader } = await offlineTask()
 const view: GraphProjection = graph(reader, { file, name, depth: 2 })
-const hit: ImpactResult = impact(reader, [{ file, name }])
+const hit: ImpactResult = impactForReport(reader, { selectors: [{ file, name }] })
 const [id] = view.focus.ids
 if (id === undefined || view.focus.ids.length !== 1 || view.symbols[id]?.name !== name)
   throw new Error('Expected one discount declaration')
 const path = hit.featurePaths[0]
+const featureName = '计算购物车折扣'
 if (
   path?.root !== id ||
   path.feature.data.key !== 'cart.discount' ||
-  path.feature.data.name !== 'Apply cart discount' ||
+  path.feature.data.name !== featureName ||
   path.path.map((step) => step.symbol.name).join('/') !== 'discount/Total'
 )
   throw new Error('The label belongs to Total, which calls discount')
@@ -57,5 +58,10 @@ if (!renderGraphText(view).includes(name) || !renderImpactText(hit).includes('ca
   throw new Error('Missing evidence in text output')
 const local = renderImpactHtml(hit, view)
 const full = renderGraphHtml(view, hit)
-if (!local.includes('Apply cart discount') || !full.includes('/audit') || !full.includes('/cart'))
+if (
+  !local.includes('"propagation":') ||
+  !local.includes(featureName) ||
+  !full.includes('/audit') ||
+  !full.includes('/cart')
+)
   throw new Error('Expected feature evidence and a browsable graph of both routes')

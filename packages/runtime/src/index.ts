@@ -38,7 +38,7 @@ export interface Host<P extends Prepared> {
   open: (path: string) => GraphReader
   prepare: (request: SourceRequest) => Promise<P>
   build: (plan: P, plugins: { features: boolean; routes: boolean }) => Promise<Analysis>
-  query: (id: string, input: BuiltinInput, changes?: Changes) => Extension
+  query: (id: string, input: BuiltinInput, changes?: Changes, report?: boolean) => Extension
 }
 const help = [
   'depfox snapshot -o graph.json [--ref REF]',
@@ -136,7 +136,8 @@ export async function execute<P extends Prepared>(
   const { graph, changes } = data
   const opened = performance.now()
   const openPeakKiB = process.resourceUsage().maxRSS
-  const result = await answer(host, id, query, ext, input, data, root, tools?.sources)
+  const report = id === 'impact' && (flags.format === 'html' || !!flags['graph-out'])
+  const result = await answer(host, id, query, ext, input, data, root, report, tools?.sources)
   const metrics = {
     openMs: opened - start,
     openPeakKiB,
@@ -176,6 +177,7 @@ function answer<P extends Prepared>(
   input: Values,
   data: Analysis,
   root: string,
+  report: boolean,
   sources?: Map<string, string>,
 ) {
   const { graph, changes } = data
@@ -199,7 +201,11 @@ function answer<P extends Prepared>(
         (code) => code + ': inspect file and line in diagnostics; check scope and module entries',
       ),
     }
-  const def = ext ?? { source: 'builtin', cli: {}, create: () => host.query(id, q, changes) }
+  const def = ext ?? {
+    source: 'builtin',
+    cli: {},
+    create: () => host.query(id, q, changes, report),
+  }
   return invoke(def, id, graph, input)
 }
 async function plan<P extends Prepared>(host: Host<P>, argv: readonly string[], cwd: string) {

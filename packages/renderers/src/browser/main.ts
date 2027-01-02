@@ -1,7 +1,9 @@
 import { versions, type Report } from '../model.ts'
-import { box, button, chip, el, fold, mono, note, title } from './dom.ts'
+import { box, chip, el, fold, mono, title } from './dom.ts'
 import { Explorer } from './explorer.ts'
-import { Impact } from './impact.ts'
+import { queryInfo, summaryOnly } from './impact.ts'
+import { Catalog } from './catalog.ts'
+import { ImpactMap } from './map/index.ts'
 
 function heading(data: Report) {
   const id = data.graph.snapshotId
@@ -16,8 +18,17 @@ function heading(data: Report) {
     details.append(box('property', name, mono(value)))
   if (data.graph.scope.excluded.length)
     details.append(box('property', 'Excluded', mono(data.graph.scope.excluded.join(', '))))
+  if (data.impact)
+    details.append(box('property', '查询状态', mono(data.impact.status)), queryInfo(data.impact))
   const provenance = fold('快照 ' + id.slice(0, 10), details)
-  const nav = el('nav', 'bar', brand, origin, provenance)
+  const nav = el(
+    'nav',
+    'bar',
+    brand,
+    el('span', 'report-name', data.mode === 'impact' ? '影响分析' : '依赖图'),
+    origin,
+    provenance,
+  )
   return nav
 }
 
@@ -35,39 +46,20 @@ function launch(data: Report) {
   const app = document.querySelector('#app')!
   const content = box('content')
   const nav = heading(data)
-  const explorer = new Explorer(data.graph, data.impact)
-  const graph = box('workspace', section('依赖图', data.graph.status))
-  const graphTab = button('依赖图', () => show('graph'), 'tab')
-  const impactTab = button('影响报告', () => show('impact'), 'tab')
-  const report = box('workspace')
-  if (data.impact) {
-    const impact = new Impact(data.impact, (id, ref, trail) => {
-      show('graph')
-      explorer.inspect(id, ref, trail)
-    })
-    report.append(section('变更影响', data.impact.status), impact.root)
-    nav.insertBefore(impactTab, nav.children[1]!)
-  }
-  nav.insertBefore(graphTab, nav.children[data.impact ? 2 : 1]!)
-  if (data.local) {
-    graph.append(
-      note(
-        '局部证据 · 已命中声明及其直接上下游。包和文件的聚合数量沿用全图统计，完整关系请打开同一快照的依赖图。全图共 ' +
-          data.local.symbols +
-          ' 个声明、' +
-          data.local.edges +
-          ' 条边。',
-      ),
-    )
-  }
   app.append(nav, content)
-  function show(mode: Report['mode']) {
-    graphTab.setAttribute('aria-pressed', String(mode === 'graph'))
-    impactTab.setAttribute('aria-pressed', String(mode === 'impact'))
-    if (mode === 'graph' && !graph.contains(explorer.root)) graph.append(explorer.mount())
-    content.replaceChildren(mode === 'graph' ? graph : report)
+  if (data.mode === 'graph') {
+    const explorer = new Explorer(data.graph, data.impact)
+    content.append(box('workspace', section('依赖图', data.graph.status), explorer.mount()))
+    return
   }
-  show(data.mode)
+  const result = data.impact!
+  const catalog = new Catalog(data.graph, result)
+  if (data.propagation && (data.propagation.mounts.length || data.propagation.features.length)) {
+    const map = new ImpactMap(data, catalog)
+    content.append(map.ui.root)
+    return
+  }
+  content.append(summaryOnly(result, catalog))
 }
 
 const payload = JSON.parse(document.getElementById('report')!.textContent) as Report

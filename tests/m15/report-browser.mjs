@@ -3,6 +3,10 @@ import { cpSync, mkdirSync, mkdtempSync, statSync, writeFileSync } from 'node:fs
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { offline } from './report-chromium.mjs'
+import { verifyMap } from './map-browser.mjs'
+import { verifyBranches } from './map-cases.mjs'
+import { driver } from './map-driver.mjs'
+import { analyzeCommerce, writeDemoReports } from '../../scripts/demo/commerce.ts'
 import {
   cli,
   entry,
@@ -62,55 +66,112 @@ async function count(browser, selector, n) {
 async function inspectImpact(b, report) {
   const { result, detached } = report
   await b.open(join(detached, 'impact.html'))
+  await inspectMounts(b)
   await click(b, '.bar summary')
   assert((await text(b, '.lineage')).includes(result.snapshotId))
   assert((await text(b, '.lineage')).includes(result.analysis.analyzer))
+  assert((await text(b, '.lineage')).includes('incomplete'))
   await click(b, '.bar summary')
-  assert((await text(b, '.section')).includes('incomplete'))
-  assert((await text(b, '.impact > .fold')).includes('1 个输入文件'))
-  await input(b, '提交 订单')
-  await count(b, '.list .card', 1)
-  await input(b, '退款申请')
-  await count(b, '.list .card', 0)
-  await input(b, '')
-  await input(b, 'zero', '.filter')
-  await count(b, '.list .card', 0)
-  await input(b, 'matched', '.filter')
-  await click(b, '.choice', '页面')
-  await input(b, '/checkout')
-  await count(b, '.list .card', 2)
-  await click(b, '.list .card', route + ':4')
-  assert((await text(b, '.steps')).includes('Review'))
-  assert(!(await text(b, '.steps')).includes('Cart'))
-  await input(b, '')
-  await click(b, '.choice', '起点')
-  await count(b, '.panel .detail > .paged > .fold', 3)
-  await click(b, '.panel summary', route + ':3')
-  assert((await text(b, '.panel')).includes('Cart'))
-  await input(b, '', '.filter')
-  await click(b, '.choice', '诊断')
-  await click(b, '.list .card', 'unresolved-request')
+  const d = driver(b)
+  await count(b, '.bar .tab,.evidence-toggle,.impact-details,.explorer,.impact', 0)
+  assert(!/证据明细|依赖图/.test(await text(b, 'body')))
+  await click(b, '.bar summary')
+  assert((await text(b, '.lineage')).includes('1 个输入文件'))
+  await click(b, '.bar summary')
+  await d.click('#exceptions')
+  assert((await text(b, '#drawer')).includes('unresolved-request'))
   assert((await text(b, '.warning')).includes(payload))
   await count(b, 'img', 0)
-  await click(b, '.choice', '功能')
+  await d.click('.dismiss')
+  await input(b, '退款申请', '#search')
+  await count(b, '#results button', 0)
+  await input(b, '提交 订单', '#search')
+  await count(b, '#results button', 1)
+  await d.click('#reset')
+
+  await compareDetails(b, d, result)
+  await inspectRoute(b, d)
+}
+
+async function compareDetails(b, d, result) {
+  // 选中第二个同 URL 挂载。聚焦上游后，另查组件与连线，不改变焦点、筛选或视口。
+  await d.select('#route', '/checkout · ' + route + ':4')
+  await d.select('#feat', '提交 订单')
+  await d.click('.vertex.feature')
+  await count(b, '#drawer:not([hidden])', 0)
+  const pose = () => b.evaluate('document.querySelector("#world").style.transform')
+  const initial = await pose()
+  await d.move('.vertex.normal', 'Review')
+  await new Promise((resolve) => globalThis.setTimeout(resolve, 240))
+  await d.click('#tip .open-detail')
+  await count(b, '.vertex.feature.hot', 1)
+  await count(b, '.vertex.normal.inspecting', 1)
+  assert((await text(b, '.inspector-intro')).includes('Review'))
+  assert(!(await text(b, '.inspector-intro')).includes('Cart'))
+  await d.move('path.pick', 'tax → 提交 订单')
+  await new Promise((resolve) => globalThis.setTimeout(resolve, 240))
+  await d.click('#tip .open-detail')
+  await count(b, 'path.real.inspecting', 1)
+  await count(b, '.vertex.feature.hot', 1)
+  await count(b, '.vertex.match', 2)
+  await count(b, '#drawer .proof', 2)
   const reference = result.featurePaths[0].path[1].via.id
-  await click(b, '.via .link', '#' + reference)
-  const details = await text(b, '.proof')
+  const detail = await text(b, '#drawer')
   for (const evidence of [
     '引用 #' + reference,
     'compute → total',
     '@shop/pricing',
     'packages/pricing/index.ts',
     'view.tsx:3',
+    '转发 tax → compute',
   ])
-    assert(details.includes(evidence), evidence)
-  assert((await text(b, '.upstream')).includes('当前路径'))
-  await count(b, '.canvas svg path.active', 3)
-  await click(b, '.bar .tab', '影响报告')
-  assert((await text(b, '.detail')).includes('order.submit'))
+    assert(detail.includes(evidence), evidence)
+  await d.click('.dismiss')
+  await count(b, '.inspecting', 0)
+  await count(b, '.vertex.feature.hot', 1)
+  assert.equal(await pose(), initial)
+  await d.click('.inspect-shortcut')
+  assert((await text(b, '#drawer')).includes('order.submit'))
+  await d.click('.dismiss')
+  await d.click('.vertex.feature')
+  await count(b, '.vertex.hot', 0)
+}
+
+async function inspectRoute(b, d) {
+  await d.select('#feat', '全部功能')
+  await d.click('.vertex.route')
+  await d.click('#focus-detail')
+  await click(b, '#drawer summary', '起点与代表路径')
+  await click(b, '#drawer summary', 'tax ·')
+  assert((await text(b, '.trail-steps')).includes('Review'))
+  assert(!(await text(b, '.trail-steps')).includes('Cart'))
+  await d.click('.dismiss')
   await b.size(390, 844)
-  assert(await b.evaluate('document.documentElement.scrollWidth<=390'))
+  await d.click('#focus-detail')
+  assert(
+    await b.evaluate(
+      'document.documentElement.scrollWidth<=390 && document.querySelector("#drawer").getBoundingClientRect().bottom<=innerHeight+1',
+    ),
+  )
+  await d.click('.dismiss')
   await b.size(1440, 960)
+}
+
+async function inspectMounts(b) {
+  const d = driver(b)
+  await d.wait()
+  await count(b, '.vertex.route', 2)
+  await count(b, '.vertex.feature', 1)
+  await d.select('#feat', '提交 订单')
+  await d.select('#route', '/checkout · ' + route + ':4')
+  await count(b, '.vertex.match', 2)
+  assert((await d.names()).includes('Review'))
+  assert(!(await d.names()).includes('Cart'))
+  await d.move('.vertex.feature')
+  await new Promise((resolve) => globalThis.setTimeout(resolve, 250))
+  const tip = await text(b, '#tip')
+  assert(tip.includes('compute → total') && tip.includes('submit'), tip)
+  await d.click('#reset')
 }
 
 async function inspectGraph(b, report) {
@@ -145,6 +206,36 @@ async function inspectGraph(b, report) {
   await click(b, '.choice', '诊断')
   await click(b, '.card', 'unresolved-request')
   assert((await text(b, '.warning')).includes(payload))
+}
+
+// 按首页的阅读顺序，从受影响页面走到促销页的别名与使用位置。
+async function quickStart(b) {
+  const { snapshot } = analyzeCommerce(cli)
+  const files = writeDemoReports(snapshot, cli)
+  await b.open(files.impact)
+  const d = driver(b)
+  await d.wait()
+  assert.deepEqual(
+    (await d.names()).filter((s) => s.startsWith('/')),
+    ['/cart', '/checkout', '/orders', '/promotion'],
+  )
+  await d.click('button.extra', '/promotion')
+  assert((await d.names()).includes('PromotionPage'))
+  await d.click('.vertex', 'DiscountPreview')
+  await d.move('path.pick', 'discountedTotal → DiscountPreview')
+  await b.evaluate('new Promise(resolve => setTimeout(resolve, 240))')
+  await d.click('#tip .open-detail')
+  const proof = await text(b, '#drawer')
+  for (const token of [
+    'discountedTotal → previewPrice',
+    'apps/merchant/app.tsx:2',
+    'apps/merchant/app.tsx:5',
+  ])
+    assert(proof.includes(token), token)
+  await b.open(files.graph)
+  await click(b, '.choice', '符号')
+  await input(b, 'OrderTotal')
+  assert((await text(b, '.canvas')).includes('CheckoutPage'))
 }
 
 async function profile(b) {
@@ -187,6 +278,7 @@ async function profile(b) {
     searchMs: search.ms,
     expandMs: expand.ms,
     jsHeapAfterExpandBytes: (await b.send('Runtime.getHeapUsage')).usedSize,
+    map: await verifyMap(b, source, work),
   }
 }
 
@@ -201,6 +293,8 @@ await offline(async (b) => {
   report.browser = (await b.send('Browser.getVersion')).product
   await inspectImpact(b, example)
   await inspectGraph(b, example)
+  await verifyBranches(b)
+  await quickStart(b)
   report.small = { snapshotId: example.result.snapshotId, passed: ['H01', 'H02', 'H03', 'H04'] }
   save()
   report.H05 = await profile(b)

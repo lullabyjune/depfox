@@ -11,6 +11,7 @@
     "build": "node scripts/build.mjs",
     "demo": "pnpm build && node --import tsx scripts/demo/run.ts",
     "demo:render": "pnpm build && node --import tsx scripts/demo/run.ts --render",
+    "demo:record": "pnpm build && node --import tsx scripts/demo/record.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint packages tests scripts eslint.config.js",
     "format": "prettier --write packages tests scripts eslint.config.js",

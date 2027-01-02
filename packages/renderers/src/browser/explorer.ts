@@ -52,7 +52,10 @@ export class Explorer {
   private tab: Tab = '包'
   private readonly graph: Projection
   private readonly impact?: ImpactResult | undefined
-  private catalog!: Catalog
+  private index?: Catalog
+  get catalog() {
+    return (this.index ??= new Catalog(this.graph, this.impact))
+  }
   private rows: Row[] = []
   private readonly pick = (id: SymbolId, ref?: ReferenceId, trail?: Trail) =>
     this.inspect(id, ref, trail)
@@ -63,7 +66,6 @@ export class Explorer {
   }
   mount() {
     const g = this.graph
-    this.catalog = new Catalog(g, this.impact)
     const metrics = summary([
       ['包', g.packages.length],
       ['文件', g.files.length],

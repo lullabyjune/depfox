@@ -14,6 +14,10 @@ function verify(impact: ImpactResult, graph: Projection) {
 // 只有发行包内固定的脚本可执行。保持 JSON 作为独立数据，不让文件名或
 // 注释中的 </script> 提前关闭标签。浏览器只用 textContent/DOM 创建数据节点。
 function html(data: Report) {
+  if (data.impact?.propagation) {
+    const { propagation, ...impact } = data.impact
+    data = { ...data, impact, propagation }
+  }
   const { js, css } = reportAssets()
   const stamp = createHash('sha256').update(js).digest('base64')
   const safe = JSON.stringify(data).replaceAll('<', '\\u003c')

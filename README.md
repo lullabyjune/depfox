@@ -1,4 +1,4 @@
-<h1 align="center">DepFox</h1>
+<h1 align="center"><img src="docs/fox.svg" width="32" alt=""> DepFox</h1>
 
 <p align="center">
   <strong>Code Dependency Intelligence Engine</strong><br>
@@ -7,118 +7,204 @@
 
 <p align="center">
   <a href="#quick-start">快速开始</a> ·
-  <a href="samples/showcase/commerce/">运行案例</a> ·
-  <a href="docs/usage.md">CLI 与 SDK</a> ·
-  <a href="#roadmap">里程碑</a> ·
-  <a href="docs/README.md">设计文档</a>
+  <a href="#explore">依赖图</a> ·
+  <a href="docs/usage.md">CLI / SDK</a> ·
+  <a href="#architecture">架构</a> ·
+  <a href="#roadmap">路线图</a>
 </p>
 
-**改一行折扣计算，购物车、结算、订单、促销都要查。运费逻辑就写在旁边，为什么运费页没被选中？**
+**改了一行折扣计算，哪些页面需要回归？**
 
-DepFox 是面向多语言扩展的源码依赖分析引擎，首版从 JS、TS 和 React 起步。它把声明、引用和依赖关系存成一份可离线查询的 JSON 快照。开发者、CI 和 AI Agent 可以从一行代码追到业务入口，也可以从入口反查具体使用位置。
+DepFox 从一行代码追踪到受影响的功能和页面，标出每一步的引用位置。开发者、CI 和 AI Agent 可以离线查询同一份依赖快照。当前支持 JavaScript、TypeScript、JSX 和 TSX，内置 React 静态路由分析。
 
-![Fox Market 演示。折扣影响三个应用的四个页面，运费只影响运费页。支付按钮的实现和公共导出也有不同的影响范围。](docs/commerce.svg)
-
-[逐步查看这六次查询](samples/showcase/commerce/) · [核对真实项目的分支变更](docs/28-m1-v3-acceptance.md)
+![从折扣改动的四个候选页面追踪到促销页，核对商家端使用的导入别名 previewPrice。](docs/impact.gif)
 
 ## Quick Start
 
-**M1.5 已发布 [0.1.0-alpha.4](https://www.npmjs.com/package/@nightyang/depfox/v/0.1.0-alpha.4)**，需要 Node.js 22.14+。在要分析的项目里显式安装 `alpha` 版本。从 alpha.3 升级时，按[迁移说明](docs/usage.md#从-alpha3-迁移)重新生成 v5 快照及变更数据。
+### 复现 Fox Market 的影响报告
+
+[Fox Market](samples/showcase/commerce/) 有商城、运营后台和商家端三个应用。假设改了[折扣计算的第 2 行](samples/showcase/commerce/packages/pricing/rates.ts#L2)，商家端需要回归吗？
+
+需要 Node.js 22.14+ 和 pnpm 11.25.0。已经克隆了仓库？在根目录运行最后两行即可。无需安装商城的依赖或启动应用。
 
 ```sh
-npm install --save-dev @nightyang/depfox@alpha
-npx depfox doctor
-```
-
-在 DepFox 仓库根目录用 pnpm 11.25.0 运行完整演示。
-
-```sh
+git clone --depth 1 https://github.com/lullabyjune/depfox.git
+cd depfox
 pnpm install --frozen-lockfile
 pnpm demo
 ```
 
-第一次安装只为 DepFox 准备依赖。演示构建 CLI，分析 [Fox Market](samples/showcase/commerce/) 一次，再启动六个独立进程查询同一份快照。你会看到这样的路径，末尾是路由挂载位置。
+用浏览器打开终端末尾列出的 **`impact.html`**。每次运行都会在新的临时目录生成报告。
 
-```text
-折扣  /orders    discountedTotal → PriceDetail → OrdersPage  (apps/admin/app.tsx:12)
-运费  /shipping  shippingFee → ShippingPage                  (apps/storefront/app.tsx:24)
-```
+1. **看范围**。首屏列出 `/cart`、`/checkout`、`/orders` 和 `/promotion`。运费页 `/shipping` 没有使用折扣函数。
+2. **追到商家端**。点 `/promotion` 前的加号，再点 `DiscountPreview` 聚焦这条路径。
+3. **核对调用**。悬停在 `discountedTotal → DiscountPreview` 的连线上，点「查看详情」。商家端在[第 2 行](samples/showcase/commerce/apps/merchant/app.tsx#L2)把折扣函数导入为 `previewPrice`，在[第 5 行](samples/showcase/commerce/apps/merchant/app.tsx#L5)调用它。这就是促销页需要回归的原因。
 
-这两条路径来自**不同的改动**。[第 2 行](samples/showcase/commerce/packages/pricing/rates.ts#L2)计算折后金额，[第 6 行](samples/showcase/commerce/packages/pricing/rates.ts#L6)计算运费。分析沿各自的使用关系传播，即使两个函数写在同一个文件里，也能分开查。
+### 分析自己的项目
 
-也可以直接在仓库根目录查询这行折扣计算。用新文件名保存影响报告和可搜索的完整依赖图，打开任一 HTML 即可离线查看。
+在有未提交源码改动的 Git 项目根目录运行。默认比较 `HEAD` 与当前工作区，结果写入当前目录。已有同名文件时，请换一个输出文件名。
 
 ```sh
-node packages/cli/dist/depfox.js consume impact --root samples/showcase/commerce --file samples/showcase/commerce/packages/pricing/rates.ts --line 2 --format html -o discount.html --graph-out dependencies.html
+npm install --save-dev @nightyang/depfox@latest
+npx depfox consume impact --format html -o impact.html
 ```
 
-在业务仓库里，`npx depfox consume impact` 检查工作区相对 HEAD 的净变化，`npx depfox consume impact --base main` 检查分支已提交的变更。项目启用 `features` 后，用 `/** @feat order.submit 提交订单 */` 在声明上标记业务入口，就能同时追踪受影响的功能与页面。[查看配置和示例](docs/usage.md#用功能名描述业务入口)
+在浏览器打开 `impact.html`，按功能和页面筛选。点击节点或连线聚焦路径，悬停后点「查看详情」核对导入、转发和使用位置。
 
-## 一个按钮，三种问题
+**工作区没有改动？** 可以直接查某一行。将下面的文件路径和行号换成项目里的实际位置。
 
-[结算页](samples/showcase/commerce/apps/storefront/app.tsx#L13)写的是 `<Submit />`，[退款页](samples/showcase/commerce/apps/admin/app.tsx#L7)写的是 `<PaymentButton />`。它们用的是同一个组件。
-
-| 你准备做什么 | DepFox 查到了什么 |
-| --- | --- |
-| 改 [PaymentButton 的实现](samples/showcase/commerce/packages/payments/PaymentButton.tsx) | `impact` 找到 `/checkout` 和 `/refund` |
-| 改 [PayNow 公共导出](samples/showcase/commerce/packages/payments/index.ts) | `impact` 只找到 `/checkout`。退款页直接导入实现，绕过了这个出口 |
-| 下线这个组件 | `refs` 找到两处 JSX 使用、一次转发，以及[商家端仅导入未用](samples/showcase/commerce/apps/merchant/app.tsx#L3)的位置。`components` 从 `/checkout` 反查，确认 `Submit` 指向 `PaymentButton` |
-
-如果支付包的入口丢失，DepFox 仍能找到 `/refund`，并返回 `incomplete` 和未解析的导入位置。这时还不能排除结算页。[查看这组回归测试](tests/integration/showcase.test.ts)
-
-## 一次分析，离线追问
-
-```mermaid
-flowchart LR
-    S[源码] --> A[语言适配器]
-    A --> B[构图与链接]
-    P[框架和业务插件] --> B
-    B --> G[(graph.json)]
-    G --> I[变更影响]
-    G --> R[直接引用]
-    G --> C[页面组件]
-    G --> E[依赖图探索]
-    G --> U[自定义查询]
+```sh
+npx depfox consume impact --file src/price.ts --line 12 --format html -o price.html
 ```
 
-- **构图时**，CLI 自带分析依赖，无需在业务项目里安装依赖，也不执行业务代码。语言适配器处理语法与绑定，插件补充路由等业务事实。
-- **查询时**，可以直接分析项目，也可以用 `consume … --snapshot` 离线查询。SDK 的 `replay` 接收同次分析的快照和变更数据，重放时无需源码、Git 或构图插件。
-- **扩展时**，已有引用足够做组件使用统计，就直接写 [Consumer](samples/installed-sdk/query.mts)。需要新的业务关系时，再用[插件](samples/installed-sdk/evidence.mts)提供证据。
+- 改动已提交到分支时，运行 `npx depfox consume impact --base main` 查看从共同祖先到当前提交的影响。
+- 结果为空或有缺口时，运行 `npx depfox doctor` 检查项目范围和诊断，再核对[路由与功能配置](docs/usage.md#用功能名描述业务入口)。
 
-### 当前支持范围
+[交互影响图](docs/usage.md#在影响图中追踪一条改动) · [其他查询方式](docs/usage.md#从项目或子包发起查询)
 
-| 范围 | 公开 alpha 已覆盖 | 当前边界 |
+## Why DepFox
+
+同一份源码，改动位置不同，回归范围也会变。
+
+| 这次改了什么 | 建议核对的页面 | 为什么 |
 | --- | --- | --- |
-| 源码与模块 | JS、TS、JSX、TSX，ESM 绑定、别名、多层转发、workspace 包根入口 | 复杂条件入口、子路径和动态加载仍有限制 |
-| 业务入口 | React 静态路由、声明级 `@feat` 功能、组件直接渲染与间接影响 | 动态路径可能无法确认。静态可达不代表运行时一定触发 |
-| 变更与查询 | 文件、行号、符号、公共导出、Git 提交与工作区，CLI、Node API 与 TypeScript 声明 | 删除或改名缺少历史证据时会报告缺口。alpha 快照升级可能需要重建 |
+| [折扣计算](samples/showcase/commerce/packages/pricing/rates.ts#L2) | 购物车、结算、订单、促销 | 四个页面通过各自的组件使用折后金额 |
+| [同文件的运费计算](samples/showcase/commerce/packages/pricing/rates.ts#L6) | 仅运费页 | `ShippingPage` 调用的是 `shippingFee` |
+| [支付按钮的实现](samples/showcase/commerce/packages/payments/PaymentButton.tsx) | 结算、退款 | 两页使用同一个组件，导入方式不同 |
+| [支付包的公共导出](samples/showcase/commerce/packages/payments/index.ts) | 仅结算页 | 结算页经 `PayNow` 导入，[退款页](samples/showcase/commerce/apps/admin/app.tsx#L3)直接导入实现 |
 
-[命令与返回状态](docs/usage.md) · [覆盖用例](docs/04-validation.md) · [M1 发布记录](docs/32-m1-v4-acceptance.md)
+**如果支付包入口丢了呢？** 报告仍能找到退款页，也会标出未解析的导入位置，状态为 `incomplete`。此时不能排除结算页。[查看这个反例](tests/integration/showcase.test.ts)
+
+[复现六次离线查询](samples/showcase/commerce/) · [对比四种改动的传播路径](docs/commerce.svg)
+
+## Explore
+
+**结算页用了哪些组件？它们在哪里被引用？**
+
+在 `pnpm demo` 生成的 `graph.html` 里选「符号」，搜索 `OrderTotal`。左边是它依赖的折扣函数，右边是使用它的结算页。点「展开一层」查看路由，再切到 `CheckoutPage`，展开支付按钮的引用证据。
+
+![在完整依赖图中搜索 OrderTotal，展开第二层路由，切换到 CheckoutPage，查看 PaymentButton 的 JSX 引用和导入别名。](docs/graph.gif)
+
+[第 13 行](samples/showcase/commerce/apps/storefront/app.tsx#L13)写的是 `<Submit />`。结算页把 `PayNow` 导入为 `Submit`，支付包又把 `PaymentButton` 导出为 `PayNow`。依赖图展示静态关系，展开更多层不会改变原来的影响结果。
+
+## Core Features
+
+| 想知道什么 | 怎么查 | 可以核对什么 |
+| --- | --- | --- |
+| 这次改动要测哪里？ | `consume impact` | 文件、行号、声明、公共导出或 Git 变化到功能和页面的代表路径 |
+| 谁还在使用这个组件？ | `consume refs` | 直接引用、转发和仅导入未使用的位置 |
+| 这个页面直接渲染了什么？ | `consume components` | JSX 中的局部名、实际组件声明和使用行 |
+| 调用链还可以往哪里走？ | `consume graph` | 包、文件、声明、上下游关系与引用证据 |
+| 能否交给其他人继续查？ | `snapshot` 和 `--snapshot` | 离线查询同一份 JSON，无需业务源码或 Git |
+
+<details>
+<summary>进阶示例 · 生成一次快照，用 CLI 和 Node.js SDK 离线查询</summary>
+
+在空目录执行 `npm install --save-dev @nightyang/depfox@latest`。创建 `depfox.config.json`，启用功能标注和 React 静态路由分析。
+
+```json
+{ "features": true, "routes": true }
+```
+
+将下面的代码保存为 `shop.tsx`。DepFox 只读取源码，无需安装 React 或启动应用。
+
+```tsx
+export const discount = (price: number) => price * 0.9
+/** @feat cart.discount 计算购物车折扣 */
+const Total = () => <strong>{discount(100)}</strong>
+const Cart = () => <Total />
+const Audit = () => <p>History</p>
+export const routes = (
+  <>
+    <Route path="/cart" element={<Cart />} />
+    <Route path="/audit" element={<Audit />} />
+  </>
+)
+```
+
+下面先生成快照，再离线查询影响、直接引用和页面组件，最后把结果保存为 HTML、JSON 和文本。
+
+```sh
+npx depfox snapshot --root . -o shop.json
+npx depfox consume impact --snapshot shop.json --file shop.tsx --symbol discount
+npx depfox consume refs --snapshot shop.json --file shop.tsx --symbol discount
+npx depfox consume components --snapshot shop.json --page /cart
+npx depfox consume graph --snapshot shop.json --file shop.tsx --symbol discount --depth 2 --format html -o explore.html
+npx depfox consume impact --snapshot shop.json --file shop.tsx --symbol discount --format html -o impact.html --graph-out graph.html --json-out result.json --text-out result.txt
+```
+
+打开 `impact.html`，沿 `/cart` 展开，可核对 `discount → Total → Cart`。只有 `/cart` 和功能 `cart.discount` 命中。同文件的 `/audit` 没有使用折扣。打开 `graph.html` 核对同一次查询的完整图，或用 `explore.html` 从折扣函数逐层展开。
+
+把下面的代码保存为 `check.mjs`，执行 `node check.mjs`。只要有 DepFox 和 `shop.json`，即使移走源码也能查询。
+
+```js
+import { readFileSync } from 'node:fs'
+import { parse } from '@nightyang/depfox'
+import { impact } from '@nightyang/depfox/consumers/impact'
+
+const graph = parse(readFileSync('shop.json', 'utf8'))
+const hit = impact(graph, [{ file: 'shop.tsx', name: 'discount' }])
+console.log(hit.features, hit.pages)
+```
+
+</details>
+
+### 按业务功能追踪
+
+同一页面里，提交订单和查看历史可能由不同团队维护。在 `depfox.config.json` 开启 `"features": true`，给业务入口标上稳定的功能键和中文名称。
+
+```ts
+const calculatePrice = (amount: number) => amount * 0.9
+
+/** @feat order.submit 提交订单 */
+export function submitOrder(amount: number) {
+  return calculatePrice(amount)
+}
+```
+
+修改 `calculatePrice` 后，报告会列出「提交订单」及其调用路径，并继续追踪使用它的页面。[配置与完整示例](docs/usage.md#用功能名描述业务入口)
+
+## Architecture
+
+**一次构图，多次查询。** 构图时完成名称解析与跨文件链接，保存声明、引用、传播规则和业务入口。离线查询通过 Core 读取这些证据，无需重新解析源码或运行构图插件。
+
+![语言适配器和插件由 Engine 调度，生成依赖快照。Core 提供只读访问，内置与自定义 Consumer 共用同一份证据。](docs/architecture.svg)
+
+### 怎样扩展
+
+- **想统计表格组件覆盖了哪些页面**，可用 [Node.js SDK 和自定义 Consumer](samples/installed-sdk/query.mts) 读取已有引用，按团队的组件清单追踪到页面。
+- **项目使用自研路由或权限声明**，可用[构图插件](samples/installed-sdk/evidence.mts)补充业务证据，再由查询解释这些关系。
+- **要接入另一种语言**，需要适配该语言的声明、作用域、绑定和链接规则。当前仍以 JS/TS 为主。[语言适配与插件生命周期](docs/10-lifecycle-and-language.md)
+
+内置分析不会执行待分析的业务代码。自定义 Consumer 会执行你指定的模块，请只加载可信代码。快照和报告可能包含内部路径、符号和业务信息，请控制分享范围。
+
+## Validation & Limitations
+
+静态分析给出的是候选范围。运行时条件可能使一条路径没有被执行，动态导入、复杂包入口、非静态路由和缺少历史证据的删除或改名也可能留下缺口。先看分析范围与诊断，再决定能否排除页面。[怎样解读返回状态](docs/usage.md#输出和证据)
+
+| 验证场景 | 实际观察 |
+| --- | --- |
+| 真实项目 | RealWorld 注册页变更命中 `/register`，保留三条缺失导入。路由变成动态路径后，没有把它误认成首页 |
+| 模块与传播 | 1,876 组 ESM 用例覆盖导入导出及转发，另有[循环与汇合验证](docs/23-impact-propagation.md)。58 个指定故障均被对应检查检出 |
+| [企业业务样例](docs/31-operations.md) | 1,074 个文件、19,581 个声明、78,037 条归并边。退款与退货运费一起修改时，保留 17 条解释，命中 12 页 |
+
+部分金额变更仍会把只读取其他字段的页面列为候选。**声明与归并边合计千万级**是容量目标，尚未通过验收。[完整验收记录](docs/35-m15-acceptance.md) · [压力测试口径](docs/30-enterprise.md)
 
 ## Roadmap
 
-| 里程碑 | 用户能解决的问题 | 状态 |
+| 阶段 | 用户能解决的问题 | 进度 |
 | --- | --- | --- |
-| **M1 · 依赖快照与离线查询** | 从真实分支改动找到回归页面，核对直接引用，把同一份证据交给协作者 | alpha.3，[验收进度](docs/STATUS.md) |
-| **M1.5 · 从变更到功能影响** | 在子包直接比较分支，查看功能和页面、下钻真实证据，用同一套工具分析 DepFox 自身 | [方案](docs/33-m15-runtime.md) · [验收标准](docs/34-m15-validation.md) |
-| **M2 · 更多工程场景** | 追踪懒加载、嵌套路由和复杂包入口，结合旧快照分析删除与改名，让 Agent 按需展开结果 | 规划中，按试用反馈排序 |
-| **M3 · 更细的影响范围** | 修改金额字段时排除只读状态的页面，区分 Web 与 H5 对同一组件的不同实现 | 规划中，优先解决真实误报与漏报 |
+| M1 | 从变更定位页面，离线查询引用和组件 | [alpha.3](docs/32-m1-v4-acceptance.md) |
+| M1.5 | 比较分支，按业务功能查看影响，在交互报告中核对证据 | [alpha.4](docs/35-m15-acceptance.md) |
+| M2 | 追踪懒加载、嵌套路由和复杂包入口，结合历史快照分析删除与改名 | 规划中 |
+| M3 | 按字段缩小影响范围，区分 Web 与 H5 的不同实现 | 规划中 |
 
-[里程碑与验收条件](docs/16-milestones.md) · [最新进度](docs/STATUS.md)
+长期还会探索多语言分析、[依赖升级影响](docs/12-usage-and-upgrades.md)和基于执行记录的测试选择。[产品定位](docs/17-positioning-and-name.md) · [里程碑与验收条件](docs/16-milestones.md) · [当前进度](docs/STATUS.md)
 
-### 长期方向
+## Documentation & Contributing
 
-- **更多语言**。接入新的语言适配器，复用引用、影响和离线查询。跨语言调用需要额外的连接证据。
-- **业务扩展**。让团队描述自己的路由、状态管理、权限或埋点，按业务口径查询。
-- **版本与依赖升级**。探索跨版本关系对比和[第三方包升级影响预估](docs/12-usage-and-upgrades.md)。
-- **测试与 Agent**。将静态候选范围与实际执行记录对照，帮助 Agent 选择回归用例、追问路径和识别未覆盖部分。
+[CLI 与 SDK](docs/usage.md) · [设计索引](docs/README.md) · [覆盖用例](docs/04-validation.md) · [开发约定](AGENTS.md) · [工程与发布](docs/18-engineering-and-release.md)
 
-这些方向不绑定发布版本或日期。详见[产品定位](docs/17-positioning-and-name.md)和[语言适配设计](docs/10-lifecycle-and-language.md)。
+遇到误报或漏报时，请提供最小源码、查询命令和预期结果，指出应命中的入口、应排除的入口或缺失的证据。提交代码前运行 `pnpm check`。
 
-## 参与开发
-
-想补充一种项目写法，可以从一个最小案例开始，列出应该命中的入口、应该排除的入口，以及证据不足时应看到的提示。用 `pnpm check` 运行类型、代码规范、构建和回归检查。
-
-[开发约定](AGENTS.md) · [工程与发布](docs/18-engineering-and-release.md) · [设计索引](docs/README.md)
-
-DepFox 使用 [MIT 许可证](LICENSE)。npm 包内的 `dist/THIRD_PARTY_NOTICES.txt` 保留所分发依赖的版权与许可声明。
+[MIT License](LICENSE) · npm 包内的 `dist/THIRD_PARTY_NOTICES.txt` 保留分发依赖的版权与许可声明。

@@ -1,6 +1,7 @@
 import { existsSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import type { Execution } from '@depfox/runtime'
+import type { ReportTask } from './runtime.ts'
 import type { ImpactResult, Projection } from './renderers.ts'
 
 type Delivery = { format: string; path?: string | undefined }
@@ -45,7 +46,7 @@ function describe(row: Record<string, unknown>) {
     ? details.map((x) => (typeof x === 'string' ? x : JSON.stringify(x))).join(' ')
     : JSON.stringify(row)
 }
-function renderer({ result, id, graph, flags }: Execution) {
+function renderer({ result, id, graph, flags, propagation }: ReportTask) {
   let projection: Projection | undefined
   if (id === 'graph') projection = result as Projection
   const hit = result as ImpactResult
@@ -62,12 +63,13 @@ function renderer({ result, id, graph, flags }: Execution) {
     projection ??= (await import('./consumers/graph.js')).graph(graph)
     if (format === 'text') return view.renderGraphText(projection)
     if (id === 'graph') return view.renderGraphHtml(projection)
-    if (format === 'graph') return view.renderGraphHtml(projection, hit)
-    return view.renderImpactHtml(hit, projection)
+    const report = propagation ? { ...hit, propagation } : hit
+    if (format === 'graph') return view.renderGraphHtml(projection, report)
+    return view.renderImpactHtml(report, projection)
   }
 }
 /** Only projections and rendering are shared here. Every output describes one query. */
-export async function deliver(task: Execution, tty: boolean) {
+export async function deliver(task: ReportTask, tty: boolean) {
   const render = renderer(task)
   const items = outputs(task, tty)
   let stdout: string | undefined

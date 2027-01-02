@@ -1,6 +1,6 @@
 import { refundPrincipal, type RefundOrder } from '@ops/recovery'
 import { coveredPickup, returnFreight } from '@ops/carriage'
-
+/** @feat claim.budget 核算赔付 */
 export function claimBudget(order: RefundOrder) {
   const principal = refundPrincipal(order)
   const freight = returnFreight(order)

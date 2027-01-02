@@ -2,6 +2,12 @@
 
 [返回设计索引](README.md) · [里程碑](16-milestones.md) · [测试矩阵](04-validation.md) · 2026-12-19
 
+## GitHub 和 npm 共用首页
+
+只维护[根目录 README](../README.md)。[打包脚本](../scripts/stage-package.mjs)将仓库相对链接转换为 GitHub `main` 上的文件、目录或原始图片地址。正文、代码块和页内锚点保持一致。发布前先将新增图片和文档合入 `main`，旧版本的链接也会指向该分支的当前内容。
+
+[安装包验收](../scripts/verify-distribution.mjs)核对实际安装的 README，检查 `@latest` 安装示例、图片、源码行号和目录链接。在临时 Git 项目分别验证指定行、工作区改动、分支提交，确保只命中购物车并排除审计页。再执行进阶教程，生成快照后移走源码和配置，验证 CLI、HTML 报告与 SDK。`pnpm test:browser` 在断网环境打开演示生成的两份 HTML，沿促销页链路核对导入别名及调用行，在完整依赖图搜索结算组件。修改示例时需同时核对命中、排除与可追溯路径。首页动图的[录制与复核步骤](../samples/showcase/commerce/README.md#维护演示)独立于打包流程。
+
 ## 本地候选的验收顺序
 
 1. 锁定依赖后执行 `pnpm test:plan` 和 `pnpm check`。前者核对用例和能力的映射，后者运行类型、Lint、格式、构建、包内、集成、行为清单、完整 ESM 矩阵、[固定 Corpus 和变异检查](29-corpus.md)、[订单声明及扩大提示](../samples/react-enterprise/README.md)和[售后与账期变形](31-operations.md)。工作区和安装版都必须通过 `pnpm test:enterprise:diagnostics`。另用 `pnpm test:enterprise:precision` 核对成员精度，[大图容量](30-enterprise.md)单独留证。新增分支先补人工预期和反例，再更新[适用清单](04-validation.md)。禁止从实现的结果自动录制期望。

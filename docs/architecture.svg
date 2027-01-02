@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 338" width="1100" height="338" lang="zh-CN">
+  <title>DepFox · 一次构图，离线查询</title>
+  <desc>Engine 调度语言适配器与插件，构图并链接后保存快照。各个 Consumer 通过 Core 读取同一份证据。</desc>
+  <defs>
+    <pattern id="dots" patternUnits="userSpaceOnUse" width="16" height="16">
+      <circle cx="2" cy="2" r="1" fill="#285052"/>
+    </pattern>
+    <marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+      <path d="M0 0L6 3L0 6Z" fill="#8dcfc1"/>
+    </marker>
+  </defs>
+  <style>
+    text { font: 600 21px "Segoe UI", "Microsoft YaHei", sans-serif; text-anchor: middle; fill: #f6fffc }
+    .note { font: 17px "Microsoft YaHei", sans-serif; fill: #cae2de }
+    .label { font: bold 18px Consolas, monospace; letter-spacing: 2px; fill: #87d8c6 }
+    .file { font: bold 23px Consolas, monospace; fill: #ffb983 }
+  </style>
+  <rect width="1100" height="338" rx="18" fill="#102f32"/>
+  <rect width="1100" height="338" rx="18" fill="url(#dots)"/>
+  <path d="M550 30V308" stroke="#497474" stroke-width="1.5" stroke-dasharray="5 6"/>
+  <text x="232" y="47" class="label">01   BUILD</text>
+  <text x="868" y="47" class="label">02   QUERY</text>
+  <g stroke="#8dcfc1" stroke-width="2" fill="none" marker-end="url(#arrow)">
+    <path d="M257 121H270Q280 121 280 131V158Q280 168 290 168H302"/>
+    <path d="M257 251H270Q280 251 280 241V214Q280 204 290 204H302"/>
+    <path d="M441 186H475"/>
+    <path d="M623 186H657"/>
+    <path d="M796 186H840"/>
+  </g>
+  <g stroke="#416765" fill="#1a4143">
+    <rect x="32" y="75" width="225" height="92" rx="12"/>
+    <rect x="32" y="205" width="225" height="92" rx="12"/>
+    <rect x="304" y="140" width="137" height="92" rx="12" stroke="#79c9b6"/>
+    <rect x="477" y="116" width="146" height="140" rx="12" stroke="#f3995d" fill="#362e29"/>
+    <rect x="659" y="140" width="137" height="92" rx="12" stroke="#79c9b6"/>
+    <rect x="842" y="75" width="226" height="222" rx="12"/>
+    <path d="M861 129H1049"/>
+  </g>
+  <text x="144" y="115">Language Adaptor</text>
+  <text x="144" y="143" class="note">解析语法和绑定</text>
+  <text x="144" y="245">Plugin</text>
+  <text x="144" y="273" class="note">补充路由和业务功能</text>
+  <text x="372" y="180">Engine</text>
+  <text x="372" y="208" class="note">调度与链接</text>
+  <g stroke="#ffaf73" stroke-width="2" fill="none">
+    <ellipse cx="550" cy="141" rx="16" ry="5"/>
+    <path d="M534 141V163C534 170 566 170 566 163V141M534 152C534 159 566 159 566 152"/>
+  </g>
+  <text x="550" y="202" class="file">graph.json</text>
+  <text x="550" y="232" class="note">离线快照</text>
+  <text x="728" y="180">Core</text>
+  <text x="728" y="208" class="note">只读访问</text>
+  <text x="955" y="111">Consumer</text>
+  <text x="955" y="161" class="note">Impact · 影响范围</text>
+  <text x="955" y="197" class="note">Refs · 直接引用</text>
+  <text x="955" y="233" class="note">Components · 页面组件</text>
+  <text x="955" y="269" class="note">Graph · 依赖图探索</text>
+</svg>

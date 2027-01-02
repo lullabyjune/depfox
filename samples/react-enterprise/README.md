@@ -13,6 +13,8 @@
 
 ## 售后、审批与账期
 
+合并工作区时，沿用[功能与路由配置](operations/depfox.config.json)。9 个 `@feat` 标注写在业务声明上。例如[核算赔付](operations/packages/reviewdesk/budget.ts)会影响商户复核和财务对账，取件派单没有经过这项功能。用这组差异可以核对[同一次查询中的功能与页面筛选](../../docs/36-impact-visualization.md#单画布与递归展开)。
+
 [业务扩展](operations/)与基础工作区一起分析。客户退款、取件、商户复核与财务结算通过实际工作区入口互相调用，新旧系统共享报价和金额组件。可从[多层解构的 Hook](operations/packages/reviewdesk/hooks.ts)和[复核表单](operations/apps/merchant/operations.tsx)追到[审批状态](operations/packages/reviewdesk/state.tsx)。[历史账期](operations/apps/admin/period-close.tsx)直接引用八个特定规则版本。
 
 查看[手工标注](operations.expected.json)和[业务验收说明](../../docs/31-operations.md)。`pnpm test:operations` 跑基础组合与 18 个变形和三组 Git 修改。`pnpm test:operations:mutations` 独立重放产品变异与等规模错接对照。两者均在临时副本操作，准备阶段只读固定样本。

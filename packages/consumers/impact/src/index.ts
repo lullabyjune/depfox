@@ -8,6 +8,8 @@ import {
 } from '@depfox/core'
 import { directEvidence, directUses, locate, origin, summary, symbolOf } from '@depfox/query'
 import { propagate } from './propagate.ts'
+import { Trace } from './trace.ts'
+export type { Propagation } from './trace.ts'
 
 /**
  * 联合遍历所有变更，为每次输入分别归因。issues 用于传入历史变更缺口。
@@ -18,8 +20,18 @@ export function impact(
   selectors: readonly Selector[],
   issues: readonly Diagnostic[] = [],
 ) {
+  return analyze(g, selectors, issues)
+}
+
+function analyze(
+  g: GraphReader,
+  selectors: readonly Selector[],
+  issues: readonly Diagnostic[],
+  trace?: Trace,
+) {
   const { selections, roots } = locate(g, selectors)
-  const { result, outcomes } = propagate(g, roots)
+  if (trace) for (const s of selections) trace.origin(s.states)
+  const { result, outcomes } = propagate(g, roots, undefined, trace)
   // 启用静态页面分析但没有挂载时仍需提示。纯 TS 工程无需假设存在 React 路由。
   for (const [root, outcome] of outcomes) {
     if (!result.targets.pages || outcome.paths.length || !directUses(g, root).length) continue
@@ -86,6 +98,10 @@ function validateMetadata(g: GraphReader, changes: Changes) {
  * @feat query.impact 查询改动影响
  */
 export function replay(g: GraphReader, input: unknown) {
+  return replayChanges(g, input)
+}
+
+function replayChanges(g: GraphReader, input: unknown, trace?: Trace) {
   if (
     !input ||
     typeof input !== 'object' ||
@@ -120,5 +136,18 @@ export function replay(g: GraphReader, input: unknown) {
     )
       throw new Error('Historical declaration mismatch')
   }
-  return { ...impact(g, changes.selectors, changes.diagnostics), changes }
+  return { ...analyze(g, changes.selectors, changes.diagnostics, trace), changes }
+}
+
+/** HTML 专用入口。一次传播同时产出普通结果和可展开的证据，无需重读源码或再次遍历。 */
+export function impactForReport(
+  g: GraphReader,
+  input: { selectors: readonly Selector[] } | { changes: unknown },
+) {
+  const trace = new Trace()
+  const result =
+    'changes' in input
+      ? replayChanges(g, input.changes, trace)
+      : analyze(g, input.selectors, [], trace)
+  return { ...result, propagation: trace.data }
 }

@@ -16,7 +16,9 @@ export function reportAssets() {
     charset: 'utf8',
     legalComments: 'none',
   }).outputFiles[0].text
-  const css = readFileSync(new URL('./src/browser/report.css', import.meta.url), 'utf8')
+  const css = ['report.css', 'map/map.css']
+    .map((file) => readFileSync(new URL('./src/browser/' + file, import.meta.url), 'utf8'))
+    .join('\n')
   return { js, css }
 }
 

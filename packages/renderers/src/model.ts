@@ -1,15 +1,17 @@
 import type { Changes, Location, Selector } from '@depfox/core'
 import type { GraphProjection } from '@depfox/consumer-graph'
-import type { impact } from '@depfox/consumer-impact'
+import type { impact, Propagation } from '@depfox/consumer-impact'
 
 type Query = { query?: { id: string; consumer: string } | undefined }
 
-export type ImpactResult = ReturnType<typeof impact> & Query & { changes?: Changes | undefined }
+export type ImpactResult = ReturnType<typeof impact> &
+  Query & { changes?: Changes | undefined; propagation?: Propagation }
 export type Projection = GraphProjection & Query
 export type Report = {
   mode: 'impact' | 'graph'
   graph: Projection
   impact?: ImpactResult
+  propagation?: Propagation
   local?: { symbols: number; edges: number; files: number }
 }
 export type Origin = ImpactResult['origins'][number]

@@ -149,10 +149,13 @@ class Chrome {
     const start = performance.now()
     const expression = '(' + action.toString() + ')(' + JSON.stringify(value) + ')'
     const data = await this.evaluate(expression)
-    await this.evaluate(
+    await this.afterPaint()
+    return { ms: performance.now() - start, data }
+  }
+  afterPaint() {
+    return this.evaluate(
       'new Promise(resolve => requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true))))',
     )
-    return { ms: performance.now() - start, data }
   }
   async capture(file) {
     const { data } = await this.send('Page.captureScreenshot', { format: 'png' })

@@ -12,14 +12,14 @@ export function useClaimLedger() {
   )
   return { receipt: { id: [region, year, contract].join('-'), currency }, estimate }
 }
-
+/** @feat refund.statement 退款明细 */
 export function useRefundCase() {
   const ledger = useClaimLedger()
   const { estimate: amounts, receipt } = ledger
   const { freight: transport, subsidy, transfer: payable, ...reserve } = amounts
   return { receipt, payment: { payable, charged: transport - subsidy }, reserve }
 }
-
+/** @feat review.decision 复核决策 */
 export function useDecision() {
   const { state, dispatch } = useReviewState()
   const { payment, reserve } = useRefundCase()

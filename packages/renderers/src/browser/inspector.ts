@@ -23,7 +23,7 @@ function request(req: ReadRequest) {
   return card
 }
 
-function link(c: Catalog, l: ReadLink) {
+export function link(c: Catalog, l: ReadLink) {
   const item = box('record', chip(l.status), mono(l.name), path(l.file))
   for (const id of l.steps) {
     const exit = c.exports.get(id)
@@ -47,6 +47,51 @@ function binding(c: Catalog, r: ReadReference) {
     if (alias) panel.append(note('别名来自 #' + alias.id + ' · ' + location(alias)))
   }
   return panel
+}
+
+// 图内核对引用时直接呈现绑定和转发，不再跳转到另一个对象。
+export function impactReference(c: Catalog, id: ReferenceId) {
+  const ref = c.refs.get(id)!
+  const names: Record<string, string> = {
+    member: '成员读取',
+    call: '调用',
+    read: '读取',
+    jsx: '组件使用',
+    plugin: '业务注册',
+    construct: '实例化',
+  }
+  const proof = box(
+    'proof',
+    chip(names[ref.usage] ?? ref.usage),
+    mono(ref.local),
+    path(location(ref)),
+  )
+  const edge = c.rules.get(id)
+  const rule = edge?.rules.find((item) => item.evidence === id)
+  if (ref.via !== null || ref.aliasOf !== undefined) proof.append(binding(c, ref))
+  if (ref.via !== null && ref.source !== null) {
+    const b = c.imports.get(ref.via)!
+    const req = c.requests.get(b.request)!
+    for (const exit of c.exits.get(ref.source) ?? [])
+      if (
+        exit.file === req.target &&
+        exit.name === b.imported &&
+        c.exports.get(exit.steps[0]!)?.request !== undefined
+      )
+        proof.append(link(c, exit))
+  }
+  for (const read of ref.dynamicReads ?? [])
+    proof.append(note('动态读取 ' + location({ ...read, file: ref.file })))
+  const technical = box('record', note('使用者 ' + c.label(ref.owner)))
+  if (ref.source !== null) technical.prepend(note('被引用 ' + c.label(ref.source)))
+  if (edge && rule)
+    technical.append(
+      note(
+        '传播边 #' + edge.from + ' → #' + edge.to + ' · ' + rule.precision + ' · ' + rule.target,
+      ),
+    )
+  proof.append(fold('引用 #' + id, technical))
+  return proof
 }
 
 export function inspectReference(c: Catalog, id: ReferenceId, pick: PickSymbol) {

@@ -44,8 +44,8 @@ import {readFileSync} from 'node:fs'
 check(readFileSync('graph.json','utf8'))`,
 )
 node('--permission', '--allow-fs-read=' + dir, 'check.mjs')
-// The application and its config still exist next to shop.json. Grant access
-// only to the SDK, this entry point and the snapshot, with no Git subprocess.
+// Grant access only to the SDK, this entry point and the snapshot.
+// Neither the relocated application nor a Git subprocess is available.
 node(
   '--permission',
   '--allow-fs-read=' + join(dir, 'node_modules'),
